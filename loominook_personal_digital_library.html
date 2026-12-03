@@ -1,0 +1,4303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#214F51" />
+  <title>LoomiNook — A Little Space for All Your Books.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --cream:#F5F0E8;
+      --beige:#E8DDCE;
+      --sand:#D9C7AD;
+      --walnut:#71573F;
+      --walnut-deep:#563F2B;
+      --teal:#214F51;
+      --teal-dark:#173B3D;
+      --teal-light:#2E686B;
+      --sage:#8D9B83;
+      --sage-dark:#627358;
+      --pink:#D9A5A0;
+      --terracotta:#C77D58;
+      --gold:#C5A66A;
+      --white:#FFFEFA;
+      --ink:#3D3228;
+      --muted:#7D6E5D;
+      --line:#E6DACA;
+      --shadow-sm:0 6px 18px rgba(71,52,35,.07);
+      --shadow-md:0 14px 34px rgba(59,42,27,.10);
+      --shadow-lg:0 24px 60px rgba(33,79,81,.16);
+      --radius-md:16px;
+      --radius-lg:22px;
+      --sidebar:256px;
+    }
+
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      background:var(--cream);
+      color:var(--ink);
+      font-family:"DM Sans",system-ui,-apple-system,sans-serif;
+      -webkit-font-smoothing:antialiased;
+      overflow-x:hidden;
+    }
+    h1,h2,h3,h4,.serif{font-family:"Playfair Display",Georgia,serif}
+    button,input,select,textarea{font:inherit;color:inherit}
+    button{cursor:pointer}
+    mark{background:#F3D999;color:#47321A;padding:0 3px;border-radius:4px}
+    .paper-dark mark{background:#A5823D;color:#FFFEFA}
+
+    /* Subtle ambient paper-cut background pattern */
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(217,165,160,.16) 0%, transparent 34%),
+        radial-gradient(circle at 18% 85%, rgba(141,155,131,.14) 0%, transparent 38%),
+        radial-gradient(circle at 52% 45%, rgba(232,221,206,.45) 0%, transparent 55%);
+      z-index:0;
+    }
+
+    .app{
+      position:relative;
+      z-index:1;
+      min-height:100vh;
+      display:grid;
+      grid-template-columns:var(--sidebar) minmax(0,1fr);
+    }
+
+    /* ================= PERSISTENT DARK TEAL SIDEBAR ================= */
+    .sidebar{
+      position:sticky;
+      top:0;
+      height:100vh;
+      background:linear-gradient(180deg, var(--teal) 0%, #1B4244 100%);
+      color:#F5F0E8;
+      padding:22px 16px 18px;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      z-index:30;
+      overflow-y:auto;
+      box-shadow:8px 0 30px rgba(23,59,61,.16);
+    }
+    .sidebar::after{
+      content:"";
+      position:absolute;
+      right:0;
+      top:0;
+      bottom:0;
+      width:1px;
+      background:linear-gradient(180deg, rgba(255,254,250,.14), rgba(197,166,106,.22), rgba(255,254,250,.06));
+      pointer-events:none;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:4px 8px 10px;
+      border-bottom:1px solid rgba(245,240,232,.12);
+    }
+    .brand-emblem{
+      width:50px;
+      height:50px;
+      border-radius:14px;
+      background:#EFE8DC;
+      border:1.5px solid #C5A66A;
+      display:grid;
+      place-items:center;
+      flex:none;
+      overflow:hidden;
+      box-shadow:0 8px 18px rgba(0,0,0,.24), inset 0 1px 2px rgba(255,255,255,.65);
+    }
+    .brand-name{
+      font-family:"Playfair Display",serif;
+      font-size:18px;
+      font-weight:700;
+      letter-spacing:1.2px;
+      color:var(--white);
+      line-height:1.1;
+    }
+    .brand-tag{
+      font-size:10px;
+      color:#D9C7AD;
+      margin-top:3px;
+      line-height:1.25;
+    }
+
+    .nav-section-label{
+      font-size:10px;
+      text-transform:uppercase;
+      letter-spacing:1.4px;
+      color:rgba(217,199,173,.65);
+      font-weight:700;
+      padding:0 12px;
+      margin:4px 0 6px;
+    }
+    .nav-list{display:grid;gap:4px}
+    .nav-btn{
+      border:0;
+      background:transparent;
+      color:rgba(245,240,232,.82);
+      border-radius:14px;
+      padding:10px 12px;
+      display:flex;
+      align-items:center;
+      gap:11px;
+      font-size:13.5px;
+      font-weight:500;
+      text-align:left;
+      transition:all .2s ease;
+      position:relative;
+    }
+    .nav-btn svg{width:18px;height:18px;flex:none;opacity:.85;transition:.2s}
+    .nav-btn:hover{
+      background:rgba(255,254,250,.09);
+      color:var(--white);
+      transform:translateX(2px);
+    }
+    .nav-btn.active{
+      background:var(--cream);
+      color:var(--teal);
+      font-weight:700;
+      box-shadow:0 8px 20px rgba(15,38,40,.22);
+    }
+    .nav-btn.active svg{opacity:1;color:var(--terracotta)}
+    .nav-badge{
+      margin-left:auto;
+      font-size:10px;
+      font-weight:700;
+      padding:2px 7px;
+      border-radius:99px;
+      background:rgba(255,254,250,.14);
+      color:#F5F0E8;
+    }
+    .nav-btn.active .nav-badge{
+      background:var(--beige);
+      color:var(--walnut-deep);
+    }
+
+    .sidebar-footer{
+      margin-top:auto;
+      padding-top:10px;
+    }
+    .cozy-card{
+      background:rgba(255,254,250,.08);
+      border:1px solid rgba(217,199,173,.18);
+      border-radius:18px;
+      padding:14px;
+      position:relative;
+      overflow:hidden;
+    }
+    .cozy-card strong{
+      display:block;
+      font-family:"Playfair Display",serif;
+      font-size:14px;
+      color:var(--white);
+      margin-bottom:3px;
+    }
+    .cozy-card span{
+      display:block;
+      font-size:11px;
+      color:#D9C7AD;
+      line-height:1.4;
+    }
+
+    /* ================= MAIN CONTENT & TOPBAR ================= */
+    .main{
+      min-width:0;
+      padding:24px clamp(18px,3vw,42px) 64px;
+    }
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:22px;
+      flex-wrap:wrap;
+    }
+    .topbar-left{display:flex;align-items:center;gap:12px;min-width:0}
+    .page-heading h1{
+      margin:0;
+      font-size:clamp(22px,2.4vw,28px);
+      font-weight:600;
+      color:var(--walnut-deep);
+      line-height:1.15;
+    }
+    .page-heading p{
+      margin:4px 0 0;
+      font-size:12.5px;
+      color:var(--muted);
+    }
+    .topbar-actions{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .icon-btn{
+      width:40px;
+      height:40px;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background:var(--white);
+      color:var(--walnut);
+      display:grid;
+      place-items:center;
+      box-shadow:var(--shadow-sm);
+      transition:all .18s ease;
+    }
+    .icon-btn:hover{background:var(--beige);transform:translateY(-1px)}
+    .avatar{
+      width:40px;
+      height:40px;
+      border-radius:14px;
+      background:linear-gradient(135deg, var(--terracotta), var(--gold));
+      color:var(--white);
+      display:grid;
+      place-items:center;
+      font-family:"Playfair Display",serif;
+      font-weight:700;
+      font-size:16px;
+      box-shadow:0 6px 16px rgba(199,125,88,.28);
+    }
+
+    /* Buttons */
+    .btn{
+      border:0;
+      border-radius:13px;
+      padding:10px 16px;
+      font-size:12.5px;
+      font-weight:600;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      transition:all .18s ease;
+      white-space:nowrap;
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn-primary{background:var(--teal);color:var(--white);box-shadow:0 8px 18px rgba(33,79,81,.22)}
+    .btn-primary:hover{background:var(--teal-light)}
+    .btn-warm{background:var(--walnut);color:var(--white);box-shadow:0 8px 18px rgba(113,87,63,.22)}
+    .btn-warm:hover{background:var(--walnut-deep)}
+    .btn-outline{background:var(--white);border:1px solid var(--sand);color:var(--walnut-deep)}
+    .btn-outline:hover{background:var(--beige)}
+    .btn-soft{background:var(--beige);color:var(--walnut-deep)}
+    .btn-soft:hover{background:var(--sand)}
+    .btn-danger{background:#F7E4E1;color:#9E4337}
+    .btn-danger:hover{background:#F0D0CB}
+    .btn-sm{padding:7px 12px;font-size:11.5px;border-radius:10px}
+    .text-link{
+      border:0;
+      background:none;
+      color:var(--teal);
+      font-size:12.5px;
+      font-weight:700;
+      padding:4px 6px;
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+    }
+    .text-link:hover{color:var(--terracotta)}
+
+    /* Searchbar */
+    .searchbar{
+      height:44px;
+      background:var(--white);
+      border:1.5px solid var(--line);
+      border-radius:15px;
+      padding:0 14px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      box-shadow:var(--shadow-sm);
+      transition:.2s;
+    }
+    .searchbar:focus-within{border-color:var(--teal);box-shadow:0 0 0 4px rgba(33,79,81,.1)}
+    .searchbar input{
+      border:0;
+      outline:0;
+      background:transparent;
+      flex:1;
+      min-width:0;
+      font-size:13px;
+      color:var(--ink);
+    }
+    .searchbar .kbd{
+      font-size:10px;
+      color:var(--muted);
+      background:var(--cream);
+      border:1px solid var(--line);
+      padding:2px 6px;
+      border-radius:6px;
+    }
+
+    /* Pages */
+    .page{display:none}
+    .page.active{display:block;animation:pageIn .3s ease}
+    @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+    .section-head{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:12px;
+      margin:28px 0 14px;
+      flex-wrap:wrap;
+    }
+    .section-head h2{
+      margin:0;
+      font-size:21px;
+      font-weight:600;
+      color:var(--walnut-deep);
+    }
+    .section-head p{
+      margin:4px 0 0;
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    /* ================= HOME HERO — 3D PAPER-CUT STORYBOOK ================= */
+    .hero-card{
+      position:relative;
+      border-radius:24px;
+      background:linear-gradient(125deg, #214F51 0%, #2A6062 52%, #396D68 100%);
+      color:var(--white);
+      padding:clamp(22px,3.2vw,34px);
+      display:grid;
+      grid-template-columns:minmax(0,1.15fr) minmax(240px,0.95fr);
+      gap:24px;
+      align-items:center;
+      overflow:hidden;
+      box-shadow:var(--shadow-lg);
+      min-height:238px;
+    }
+    .hero-copy{position:relative;z-index:2}
+    .hero-eyebrow{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      background:rgba(255,254,250,.13);
+      border:1px solid rgba(217,199,173,.28);
+      color:#F3DFB8;
+      font-size:10.5px;
+      font-weight:700;
+      letter-spacing:1.5px;
+      text-transform:uppercase;
+      padding:5px 12px;
+      border-radius:99px;
+      margin-bottom:12px;
+    }
+    .hero-copy h2{
+      margin:0 0 10px;
+      font-size:clamp(26px,3.1vw,36px);
+      line-height:1.12;
+      font-weight:600;
+      color:var(--white);
+    }
+    .hero-copy p{
+      margin:0 0 18px;
+      font-size:13.5px;
+      line-height:1.6;
+      color:rgba(245,240,232,.88);
+      max-width:490px;
+    }
+    .hero-search-row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .hero-search{
+      flex:1;
+      min-width:210px;
+      max-width:360px;
+      height:44px;
+      background:rgba(255,254,250,.96);
+      border-radius:14px;
+      padding:0 14px;
+      display:flex;
+      align-items:center;
+      gap:9px;
+      color:var(--ink);
+      box-shadow:0 10px 24px rgba(15,38,40,.22);
+    }
+    .hero-search input{border:0;outline:0;background:transparent;flex:1;font-size:13px;color:var(--ink)}
+    .hero-art{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .hero-svg{
+      width:100%;
+      max-width:420px;
+      height:auto;
+      border-radius:18px;
+      border:1px solid rgba(255,254,250,.18);
+      filter:drop-shadow(0 18px 26px rgba(10,30,32,.36));
+    }
+
+    /* ================= 4 PASTEL STATS CARDS ================= */
+    .stats-grid{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:14px;
+      margin-top:18px;
+    }
+    .stat-card{
+      border-radius:20px;
+      padding:18px;
+      border:1px solid rgba(113,87,63,.1);
+      display:flex;
+      align-items:center;
+      gap:14px;
+      cursor:pointer;
+      transition:all .22s ease;
+      box-shadow:var(--shadow-sm);
+      text-align:left;
+    }
+    .stat-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md)}
+    .stat-card.s-cream{background:linear-gradient(145deg,#FFFEFA,#F3EBDD)}
+    .stat-card.s-sage{background:linear-gradient(145deg,#F4F7F1,#E5ECE0)}
+    .stat-card.s-gold{background:linear-gradient(145deg,#FCF8EE,#F3E8CE)}
+    .stat-card.s-pink{background:linear-gradient(145deg,#FDF5F4,#F5E2DF)}
+    .stat-3d-icon{
+      width:48px;
+      height:48px;
+      border-radius:15px;
+      background:rgba(255,254,250,.85);
+      display:grid;
+      place-items:center;
+      flex:none;
+      box-shadow:0 6px 14px rgba(113,87,63,.1);
+    }
+    .stat-card strong{
+      display:block;
+      font-family:"Playfair Display",serif;
+      font-size:28px;
+      font-weight:700;
+      color:var(--walnut-deep);
+      line-height:1.05;
+    }
+    .stat-card span{
+      display:block;
+      font-size:11.5px;
+      color:var(--muted);
+      margin-top:3px;
+      font-weight:500;
+    }
+
+    /* ================= CONTINUE READING ================= */
+    .continue-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+      gap:14px;
+    }
+    .continue-card{
+      background:var(--white);
+      border:1px solid var(--line);
+      border-radius:20px;
+      padding:16px;
+      display:flex;
+      gap:16px;
+      align-items:center;
+      box-shadow:var(--shadow-sm);
+      transition:.2s;
+    }
+    .continue-card:hover{box-shadow:var(--shadow-md);border-color:var(--sand)}
+    .continue-info{flex:1;min-width:0}
+    .continue-info h3{
+      margin:0 0 3px;
+      font-size:17px;
+      font-weight:600;
+      color:var(--walnut-deep);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .continue-info .meta{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+    .progress-bar{
+      height:7px;
+      border-radius:99px;
+      background:var(--beige);
+      overflow:hidden;
+      margin:6px 0;
+    }
+    .progress-bar i{
+      display:block;
+      height:100%;
+      border-radius:99px;
+      background:linear-gradient(90deg, var(--sage), var(--teal));
+      transition:width .35s ease;
+    }
+
+    /* ================= 3D BOOK COVERS & CATALOG ================= */
+    .book-grid{
+      display:grid;
+      grid-template-columns:repeat(5,minmax(0,1fr));
+      gap:18px;
+    }
+    .book-card{
+      background:var(--white);
+      border:1px solid var(--line);
+      border-radius:20px;
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      box-shadow:var(--shadow-sm);
+      transition:all .22s ease;
+      position:relative;
+      overflow:visible;
+    }
+    .book-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);border-color:var(--sand)}
+    .book-card.menu-open{z-index:45}
+    .book-cover-3d{
+      height:192px;
+      border-radius:6px 14px 14px 6px;
+      position:relative;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding:16px 12px;
+      color:var(--white);
+      cursor:pointer;
+      overflow:hidden;
+      background-size:cover;
+      background-position:center;
+      box-shadow:
+        inset 10px 0 14px rgba(0,0,0,.18),
+        inset -2px 0 4px rgba(255,255,255,.22),
+        6px 10px 18px rgba(59,42,27,.18);
+      transition:transform .25s ease;
+    }
+    .book-card:hover .book-cover-3d{transform:perspective(600px) rotateY(-6deg) translateY(-2px)}
+    .book-cover-3d::before{
+      content:"";
+      position:absolute;
+      left:10px;
+      top:0;
+      bottom:0;
+      width:2px;
+      background:rgba(255,255,255,.35);
+    }
+    .book-cover-3d::after{
+      content:"";
+      position:absolute;
+      inset:8px 8px 8px 16px;
+      border:1px solid rgba(255,255,255,.32);
+      border-radius:3px 8px 8px 3px;
+      pointer-events:none;
+    }
+    .book-cover-3d.sm{width:76px;height:108px;flex:none;padding:8px}
+    .book-cover-3d.sm .cover-title{font-size:11px}
+    .book-cover-3d.sm .cover-author{display:none}
+    .cover-title{
+      position:relative;
+      z-index:1;
+      font-family:"Playfair Display",serif;
+      font-size:15px;
+      font-weight:600;
+      line-height:1.25;
+      text-shadow:0 2px 6px rgba(0,0,0,.22);
+    }
+    .cover-author{
+      position:relative;
+      z-index:1;
+      margin-top:8px;
+      font-size:9.5px;
+      letter-spacing:.4px;
+      opacity:.9;
+    }
+    .format-badge{
+      position:absolute;
+      top:8px;
+      right:8px;
+      z-index:2;
+      background:rgba(33,79,81,.85);
+      color:var(--white);
+      font-size:9px;
+      font-weight:700;
+      padding:2px 7px;
+      border-radius:99px;
+      backdrop-filter:blur(4px);
+    }
+    .fav-dot{
+      position:absolute;
+      top:8px;
+      left:16px;
+      z-index:2;
+      width:26px;
+      height:26px;
+      border-radius:50%;
+      border:0;
+      background:rgba(255,254,250,.88);
+      color:#B85B52;
+      display:grid;
+      place-items:center;
+      font-size:13px;
+      box-shadow:0 3px 8px rgba(0,0,0,.15);
+    }
+    .book-meta{padding:10px 2px 2px;display:flex;flex-direction:column;flex:1}
+    .book-meta h4{
+      margin:0;
+      font-size:14px;
+      font-weight:600;
+      color:var(--walnut-deep);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .book-meta .author{
+      font-size:11px;
+      color:var(--muted);
+      margin-top:2px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .shelf-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+    .pill{
+      font-size:9.5px;
+      font-weight:600;
+      padding:3px 8px;
+      border-radius:99px;
+      background:var(--cream);
+      border:1px solid var(--line);
+      color:var(--walnut);
+      max-width:100%;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .book-card-actions{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      margin-top:auto;
+      padding-top:10px;
+      position:relative;
+    }
+    .btn-read-green{
+      flex:1;
+      border:0;
+      background:#4E7A56;
+      color:#FFFEFA;
+      border-radius:10px;
+      padding:8px 12px;
+      font-size:12px;
+      font-weight:700;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:5px;
+      box-shadow:0 4px 12px rgba(78,122,86,.22);
+      transition:all .16s ease;
+    }
+    .btn-read-green:hover{background:#3F6646;transform:translateY(-1px)}
+    .kebab-wrap{position:relative;flex:none}
+    .kebab-btn{
+      width:34px;
+      height:34px;
+      border-radius:10px;
+      border:1.5px solid var(--beige);
+      background:var(--cream);
+      color:var(--walnut-deep);
+      display:grid;
+      place-items:center;
+      font-size:16px;
+      font-weight:700;
+      line-height:1;
+      transition:all .15s ease;
+    }
+    .kebab-btn:hover,.kebab-btn[aria-expanded="true"]{background:var(--beige);border-color:var(--sand)}
+    .kebab-menu{
+      position:absolute;
+      right:0;
+      bottom:calc(100% + 6px);
+      min-width:146px;
+      background:var(--white);
+      border:1px solid var(--sand);
+      border-radius:14px;
+      padding:6px;
+      box-shadow:0 16px 36px rgba(59,42,27,.18);
+      display:none;
+      flex-direction:column;
+      gap:2px;
+      z-index:60;
+      animation:fadePop .14s ease;
+    }
+    .kebab-menu.open{display:flex}
+    @keyframes fadePop{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:none}}
+    .kebab-item{
+      border:0;
+      background:transparent;
+      color:var(--walnut-deep);
+      border-radius:9px;
+      padding:8px 10px;
+      font-size:12px;
+      font-weight:600;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      text-align:left;
+      width:100%;
+      transition:.14s;
+    }
+    .kebab-item:hover{background:var(--cream)}
+    .kebab-item.danger{color:#B34B3E}
+    .kebab-item.danger:hover{background:#F8E6E3}
+
+    /* List View for My Books */
+    .book-list{display:grid;gap:12px}
+    .book-list-row{
+      background:var(--white);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px 16px;
+      display:flex;
+      align-items:center;
+      gap:16px;
+      box-shadow:var(--shadow-sm);
+      flex-wrap:wrap;
+      position:relative;
+      overflow:visible;
+    }
+    .book-list-row.menu-open{z-index:45}
+    .book-list-info{flex:1;min-width:200px}
+    .book-list-info h4{margin:0;font-size:16px;color:var(--walnut-deep)}
+    .book-list-info p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+
+    /* ================= 3D WOODEN BOOKSHELVES ================= */
+    .shelves-3d-grid{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:20px;
+    }
+    .shelf-3d-cabinet{
+      background:var(--white);
+      border:1px solid var(--line);
+      border-radius:22px;
+      padding:16px 16px 14px;
+      box-shadow:var(--shadow-sm);
+      transition:all .24s ease;
+      position:relative;
+      overflow:hidden;
+    }
+    .shelf-3d-cabinet:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);border-color:var(--sand)}
+    .shelf-3d-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:12px;
+    }
+    .shelf-3d-title{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
+    .shelf-icon-badge{
+      width:38px;
+      height:38px;
+      border-radius:12px;
+      display:grid;
+      place-items:center;
+      font-size:18px;
+      flex:none;
+    }
+    .shelf-3d-title h3{
+      margin:0;
+      font-size:16.5px;
+      color:var(--walnut-deep);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .shelf-3d-title span{
+      display:block;
+      font-size:11px;
+      color:var(--muted);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .shelf-3d-actions{display:flex;gap:4px;flex:none}
+    .shelf-3d-actions button{
+      width:28px;
+      height:28px;
+      border:0;
+      border-radius:8px;
+      background:var(--cream);
+      color:var(--walnut);
+      display:grid;
+      place-items:center;
+      font-size:12px;
+    }
+    .shelf-3d-actions button:hover{background:var(--beige)}
+
+    /* The Physical Wooden Shelf Stage */
+    .wooden-stage{
+      position:relative;
+      border-radius:16px;
+      padding:20px 14px 0;
+      min-height:132px;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-end;
+      cursor:pointer;
+      overflow:hidden;
+      border:1px solid rgba(113,87,63,.12);
+    }
+    /* Paper-cut hills backdrop inside shelf */
+    .wooden-stage::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:radial-gradient(circle at 85% 20%, rgba(255,254,250,.65) 0%, transparent 55%);
+      pointer-events:none;
+    }
+    .spines-row{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-end;
+      gap:5px;
+      padding:0 6px;
+      min-height:92px;
+      overflow-x:auto;
+      scrollbar-width:none;
+    }
+    .spines-row::-webkit-scrollbar{display:none}
+    .book-spine{
+      width:28px;
+      border-radius:4px 4px 1px 1px;
+      color:var(--white);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:6px 2px;
+      position:relative;
+      flex:none;
+      box-shadow:
+        inset 3px 0 5px rgba(255,255,255,.22),
+        inset -3px 0 6px rgba(0,0,0,.22),
+        2px 0 6px rgba(59,42,27,.18);
+      transition:transform .2s ease;
+    }
+    .book-spine:hover{transform:translateY(-7px)}
+    .book-spine span{
+      writing-mode:vertical-rl;
+      transform:rotate(180deg);
+      font-family:"Playfair Display",serif;
+      font-size:9px;
+      font-weight:600;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      max-height:76px;
+      letter-spacing:.3px;
+    }
+    .book-spine::before,.book-spine::after{
+      content:"";
+      position:absolute;
+      left:3px;
+      right:3px;
+      height:2px;
+      background:rgba(255,254,250,.35);
+    }
+    .book-spine::before{top:6px}
+    .book-spine::after{bottom:6px}
+    .shelf-plant-decor{
+      margin-left:auto;
+      flex:none;
+      display:flex;
+      align-items:flex-end;
+      padding-left:8px;
+    }
+    /* Dimensional 3D Walnut Ledge */
+    .walnut-ledge{
+      position:relative;
+      z-index:3;
+      height:16px;
+      margin:0 -14px;
+      background:linear-gradient(180deg, #9A7959 0%, #71573F 48%, #563F2B 100%);
+      box-shadow:0 8px 16px rgba(59,42,27,.26), inset 0 2px 2px rgba(255,255,255,.22);
+      border-radius:0 0 14px 14px;
+    }
+    .shelf-3d-footer{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-top:12px;
+      font-size:11.5px;
+      color:var(--muted);
+    }
+
+    /* ================= READING ROOM — FLIP BOOK ================= */
+    .reader-shell.fullscreen{
+      position:fixed;
+      inset:0;
+      z-index:90;
+      background:var(--cream);
+      padding:18px 24px;
+      overflow-y:auto;
+    }
+    .reader-layout{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) 290px;
+      gap:18px;
+      align-items:start;
+    }
+    .reader-toolbar{
+      background:var(--white);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:10px 14px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-bottom:12px;
+      box-shadow:var(--shadow-sm);
+    }
+    .reader-toolbar .spacer{flex:1}
+    .chip{
+      border:1px solid var(--line);
+      background:var(--white);
+      color:var(--walnut);
+      padding:6px 12px;
+      border-radius:99px;
+      font-size:11.5px;
+      font-weight:600;
+      transition:.16s;
+    }
+    .chip:hover{background:var(--beige)}
+    .chip.active{background:var(--teal);color:var(--white);border-color:var(--teal)}
+
+    .flipbook-stage{
+      background:linear-gradient(145deg, #DFD2BF, #D2C1AA);
+      border-radius:20px;
+      padding:16px;
+      box-shadow:inset 0 2px 10px rgba(86,63,43,.16);
+    }
+    .flipbook-topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      font-size:10px;
+      font-weight:700;
+      letter-spacing:1.2px;
+      color:var(--walnut-deep);
+      margin-bottom:10px;
+      padding:0 4px;
+    }
+    .book-spread{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:2px;
+      perspective:1600px;
+      min-height:430px;
+      transform-origin:top center;
+    }
+    .book-spread.single{grid-template-columns:minmax(0,560px);justify-content:center}
+    .page-leaf{
+      position:relative;
+      background:#F3E7D2;
+      color:#463A2E;
+      min-height:430px;
+      padding:36px clamp(20px,3.6vw,46px) 26px;
+      display:flex;
+      flex-direction:column;
+      box-shadow:0 12px 28px rgba(59,42,27,.16);
+      transform-style:preserve-3d;
+    }
+    .page-leaf:first-child{
+      border-radius:8px 0 0 8px;
+      box-shadow:inset -16px 0 22px -12px rgba(86,63,43,.24), 0 12px 28px rgba(59,42,27,.14);
+    }
+    .page-leaf:last-child{
+      border-radius:0 8px 8px 0;
+      box-shadow:inset 16px 0 22px -12px rgba(86,63,43,.24), 0 12px 28px rgba(59,42,27,.14);
+    }
+    .book-spread.single .page-leaf{border-radius:10px}
+    .paper-light .page-leaf{background:#FFFEFA;color:#3D3228}
+    .paper-sepia .page-leaf{background:#F3E7D2;color:#4B3E31}
+    .paper-dark .page-leaf{background:#262B2B;color:#E7E2D8}
+
+    .flip-next{animation:flipNext .42s cubic-bezier(.22,.61,.36,1)}
+    .flip-prev{animation:flipPrev .42s cubic-bezier(.22,.61,.36,1)}
+    @keyframes flipNext{
+      0%{transform:rotateY(0deg);opacity:1}
+      45%{transform:rotateY(-12deg) scale(.985);opacity:.78}
+      100%{transform:rotateY(0deg);opacity:1}
+    }
+    @keyframes flipPrev{
+      0%{transform:rotateY(0deg);opacity:1}
+      45%{transform:rotateY(12deg) scale(.985);opacity:.78}
+      100%{transform:rotateY(0deg);opacity:1}
+    }
+
+    .leaf-kicker{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;opacity:.6;margin-bottom:20px}
+    .leaf-title{font-family:"Playfair Display",serif;font-size:clamp(19px,2.2vw,26px);font-weight:600;margin:0 0 16px;line-height:1.2}
+    .leaf-body{font-family:"Playfair Display",Georgia,serif;font-size:14.5px;line-height:1.88;text-align:justify}
+    .leaf-num{margin-top:auto;padding-top:18px;text-align:center;font-family:"Playfair Display",serif;font-size:11px;opacity:.65}
+
+    .reader-side{
+      display:grid;
+      gap:12px;
+    }
+    .panel{
+      background:var(--white);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+      box-shadow:var(--shadow-sm);
+    }
+    .panel-label{
+      font-size:9.5px;
+      font-weight:700;
+      letter-spacing:1.3px;
+      text-transform:uppercase;
+      color:var(--sage-dark);
+      margin-bottom:6px;
+    }
+    .panel h3{margin:0 0 8px;font-size:15px;color:var(--walnut-deep)}
+    .input-sm{
+      width:100%;
+      border:1.5px solid var(--line);
+      border-radius:11px;
+      padding:8px 11px;
+      font-size:12px;
+      background:var(--cream);
+      outline:none;
+    }
+    .input-sm:focus{border-color:var(--teal);background:var(--white)}
+    .search-hits{display:grid;gap:7px;margin-top:9px;max-height:220px;overflow-y:auto}
+    .hit-item{
+      border:1px solid var(--line);
+      background:var(--cream);
+      border-radius:11px;
+      padding:9px;
+      text-align:left;
+      width:100%;
+      transition:.15s;
+    }
+    .hit-item:hover{border-color:var(--teal);background:var(--white)}
+    .hit-item strong{display:block;font-size:11px;color:var(--teal)}
+    .hit-item span{display:block;font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:3px}
+
+    /* ================= NOTES, HISTORY, INSIGHTS ================= */
+    .card-stack{display:grid;gap:12px}
+    .journal-card{
+      background:var(--white);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:16px 18px;
+      box-shadow:var(--shadow-sm);
+    }
+    .journal-card-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:8px;
+    }
+    .quote-box{
+      background:var(--cream);
+      border-left:3.5px solid var(--gold);
+      padding:10px 12px;
+      border-radius:0 10px 10px 0;
+      font-family:"Playfair Display",serif;
+      font-style:italic;
+      font-size:13.5px;
+      color:var(--walnut-deep);
+      margin:8px 0;
+    }
+
+    .insights-grid{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:14px;
+    }
+    .bar-chart{
+      height:165px;
+      display:flex;
+      align-items:flex-end;
+      gap:14px;
+      padding:16px 10px 0;
+      border-bottom:1.5px solid var(--line);
+    }
+    .bar-col{
+      flex:1;
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-end;
+      gap:8px;
+    }
+    .bar-fill{
+      width:min(36px,72%);
+      border-radius:10px 10px 3px 3px;
+      background:linear-gradient(180deg, var(--teal-light), var(--sage));
+      transition:height .4s ease;
+    }
+    .bar-col small{font-size:11px;color:var(--muted);font-weight:600}
+
+    /* ================= MODALS, EMPTY STATES & TOAST ================= */
+    .modal-backdrop{
+      position:fixed;
+      inset:0;
+      background:rgba(23,59,61,.45);
+      backdrop-filter:blur(4px);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      z-index:100;
+    }
+    .modal-backdrop.show{display:flex}
+    .modal{
+      width:min(580px,100%);
+      max-height:90vh;
+      overflow-y:auto;
+      background:var(--cream);
+      border:1px solid var(--sand);
+      border-radius:24px;
+      padding:22px 24px;
+      box-shadow:0 28px 70px rgba(23,59,61,.28);
+    }
+    .modal-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:16px;
+    }
+    .modal-head h2{margin:0;font-size:21px;color:var(--walnut-deep)}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .field{display:grid;gap:5px}
+    .field.full{grid-column:1/-1}
+    .field label{font-size:11px;font-weight:700;color:var(--walnut)}
+    .field input,.field select,.field textarea{
+      width:100%;
+      border:1.5px solid var(--line);
+      border-radius:12px;
+      padding:9px 12px;
+      background:var(--white);
+      font-size:12.5px;
+      outline:none;
+      transition:.15s;
+    }
+    .field input:focus,.field select:focus,.field textarea:focus{
+      border-color:var(--teal);
+      box-shadow:0 0 0 3px rgba(33,79,81,.12);
+    }
+    .checkbox-grid{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:8px;
+      max-height:180px;
+      overflow-y:auto;
+      padding:2px;
+    }
+    .checkbox-pill{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:11px;
+      background:var(--white);
+      border:1.5px solid var(--line);
+      font-size:12px;
+      cursor:pointer;
+      transition:.15s;
+    }
+    .checkbox-pill:hover{border-color:var(--teal)}
+    .checkbox-pill input{width:auto;margin:0;accent-color:var(--teal)}
+    .modal-actions{
+      display:flex;
+      justify-content:flex-end;
+      gap:10px;
+      margin-top:18px;
+    }
+    .empty-state{
+      background:var(--white);
+      border:1.5px dashed var(--sand);
+      border-radius:20px;
+      padding:36px 20px;
+      text-align:center;
+      color:var(--muted);
+    }
+    .empty-state b{
+      display:block;
+      font-family:"Playfair Display",serif;
+      font-size:17px;
+      color:var(--walnut-deep);
+      margin-bottom:6px;
+    }
+    .empty-state span{font-size:12.5px}
+    .toast{
+      position:fixed;
+      right:22px;
+      bottom:22px;
+      background:var(--teal);
+      color:var(--white);
+      padding:12px 18px;
+      border-radius:14px;
+      font-size:12.5px;
+      font-weight:600;
+      box-shadow:var(--shadow-lg);
+      opacity:0;
+      transform:translateY(12px);
+      pointer-events:none;
+      transition:all .24s ease;
+      z-index:120;
+    }
+    .toast.show{opacity:1;transform:none}
+    .hidden{display:none!important}
+
+    /* Cloud Sync & Google Drive Status Pills */
+    .status-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      height:36px;
+      padding:0 12px;
+      border-radius:12px;
+      font-size:11.5px;
+      font-weight:700;
+      border:1px solid var(--line);
+      background:var(--white);
+      color:var(--walnut-deep);
+      box-shadow:var(--shadow-sm);
+      transition:all .18s ease;
+    }
+    .status-pill:hover{background:var(--beige);transform:translateY(-1px)}
+    .status-pill .dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:#C5A66A;
+      flex:none;
+    }
+    .status-pill.ok .dot{background:#4E7A56;box-shadow:0 0 0 3px rgba(78,122,86,.18)}
+    .status-pill.syncing .dot{background:#C5A66A;animation:pulseDot 1s infinite}
+    .status-pill.off .dot{background:#B85B52}
+    @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.35}}
+    .drive-badge{
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      font-size:9.5px;
+      font-weight:700;
+      padding:2px 7px;
+      border-radius:99px;
+      background:#E4EFEF;
+      color:var(--teal);
+      border:1px solid rgba(33,79,81,.16);
+    }
+    .setup-box{
+      background:var(--cream);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:13px 15px;
+      font-size:12px;
+      color:var(--walnut-deep);
+      line-height:1.6;
+    }
+    .setup-box ol{margin:8px 0 0;padding-left:18px}
+    .setup-box li{margin-bottom:4px}
+    .setup-box code{
+      background:var(--white);
+      border:1px solid var(--line);
+      padding:1px 6px;
+      border-radius:6px;
+      font-size:11px;
+      color:var(--teal);
+    }
+
+    /* ================= MOBILE BOTTOM NAVIGATION ================= */
+    .mobile-bottom-nav{
+      display:none;
+      position:fixed;
+      left:0;
+      right:0;
+      bottom:0;
+      background:var(--teal);
+      border-top:1px solid rgba(255,254,250,.12);
+      padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+      z-index:50;
+      grid-template-columns:repeat(5,1fr);
+      gap:4px;
+      box-shadow:0 -8px 24px rgba(23,59,61,.2);
+    }
+    .mobile-nav-btn{
+      border:0;
+      background:transparent;
+      color:rgba(245,240,232,.75);
+      border-radius:12px;
+      padding:6px 4px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:2px;
+      font-size:10px;
+      font-weight:600;
+    }
+    .mobile-nav-btn span{font-size:16px;line-height:1}
+    .mobile-nav-btn.active{background:rgba(255,254,250,.14);color:var(--white)}
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    @media(max-width:1180px){
+      .book-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .reader-layout{grid-template-columns:1fr}
+      .insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:860px){
+      .app{grid-template-columns:1fr}
+      .sidebar{
+        position:fixed;
+        left:-280px;
+        width:264px;
+        transition:left .26s ease;
+        z-index:70;
+      }
+      .sidebar.open{left:0}
+      .main{padding:18px 16px 92px}
+      .mobile-bottom-nav{display:grid}
+      .hero-card{grid-template-columns:1fr;text-align:left}
+      .hero-art{order:-1}
+      .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .shelves-3d-grid{grid-template-columns:1fr}
+      .book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+      .book-spread{grid-template-columns:1fr}
+      .book-spread.double .page-leaf:nth-child(2){display:none}
+      .toast{bottom:82px;right:14px;left:14px;text-align:center}
+    }
+    @media(max-width:540px){
+      .form-grid,.checkbox-grid{grid-template-columns:1fr}
+      .field.full{grid-column:auto}
+      .book-cover-3d{height:168px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- PERSISTENT DARK TEAL SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-emblem" aria-label="LoomiNook Logo">
+        <!-- Cozy Isometric Reading Nook Emblem -->
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="64" height="64" rx="12" fill="#F2E9DB"/>
+          <!-- Rug & Isometric Floor -->
+          <polygon points="32,58 8,44 32,30 56,44" fill="#D8B384"/>
+          <polygon points="32,54 14,44 32,34 50,44" fill="#F6E9D2" stroke="#C58B55" stroke-width="1.2"/>
+          <!-- Left & Right Wooden Bookshelves -->
+          <polygon points="10,41 10,16 31,6 31,31" fill="#6B472B"/>
+          <polygon points="54,41 54,16 33,6 33,31" fill="#5A3A22"/>
+          <!-- Colorful Book Rows -->
+          <path d="M13 21L28 14M13 28L28 21M13 35L28 28" stroke="#D9A5A0" stroke-width="3" stroke-linecap="round"/>
+          <path d="M36 14L51 21M36 21L51 28M36 28L51 35" stroke="#8D9B83" stroke-width="3" stroke-linecap="round"/>
+          <!-- Cozy Armchair -->
+          <rect x="23" y="29" width="18" height="16" rx="5" fill="#F3E5CE" stroke="#8A6542" stroke-width="1.2"/>
+          <rect x="27" y="34" width="10" height="7" rx="2.5" fill="#A6552D"/>
+          <!-- Warm Floor Lamp -->
+          <path d="M11 45V24C11 21 14 21 15 24" stroke="#3D2C20" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="15" cy="26" r="3" fill="#F7D97E"/>
+          <!-- Decorative Potted Plants -->
+          <circle cx="19" cy="12" r="4" fill="#6F8C65"/>
+          <circle cx="45" cy="12" r="4" fill="#6F8C65"/>
+          <circle cx="53" cy="45" r="4.5" fill="#5B7B54"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">LoomiNook</div>
+        <div class="brand-tag">A Little Space for All Your Books.</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-section-label">Library</div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-page="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Home</span>
+        </button>
+        <button class="nav-btn" data-page="books">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>My Books</span>
+          <span class="nav-badge" id="navBookCount">8</span>
+        </button>
+        <button class="nav-btn" data-page="shelves">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M9 3v9M15 12v9"/></svg>
+          <span>My Shelves</span>
+          <span class="nav-badge" id="navShelfCount">8</span>
+        </button>
+        <button class="nav-btn" data-page="reader">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5.5C5 4 9 4 12 6c3-2 7-2 10-.5V19c-3-1.5-7-1.5-10 .5-3-2-7-2-10-.5z"/><path d="M12 6v13.5"/></svg>
+          <span>Reading Room</span>
+        </button>
+      </nav>
+    </div>
+
+    <div>
+      <div class="nav-section-label">Personal</div>
+      <nav class="nav-list">
+        <button class="nav-btn" data-page="favorites">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5S4 15.2 4 9.5C4 6.5 6.4 4.5 9 4.5c1.6 0 2.6.9 3 1.9.4-1 1.4-1.9 3-1.9 2.6 0 5 2 5 5 0 5.7-8 11-8 11z"/></svg>
+          <span>Favorites</span>
+        </button>
+        <button class="nav-btn" data-page="notes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Reading Notes</span>
+        </button>
+        <button class="nav-btn" data-page="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Reading History</span>
+        </button>
+        <button class="nav-btn" data-page="insights">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20v-4"/></svg>
+          <span>Reading Insights</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <nav class="nav-list" style="margin-bottom:10px">
+        <button class="nav-btn" data-page="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+      <div class="cozy-card">
+        <strong>☕ Your Cozy Nook</strong>
+        <span>Collect stories, keep notes, and read at your own pace.</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="page-heading">
+          <h1 id="pageTitle">Welcome to Your Little Library, Reader.</h1>
+          <p id="pageSubtitle">A Little Space for All Your Books.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="status-pill syncing" id="cloudStatusPill" title="Cloud Sync Status">
+          <span class="dot"></span>
+          <span id="cloudStatusText">Connecting Cloud…</span>
+        </button>
+        <button type="button" class="status-pill off" id="driveStatusBtn" title="Google Drive PDF Storage">
+          <span class="dot"></span>
+          <span id="driveStatusText">Drive: Disconnected</span>
+        </button>
+        <div class="avatar" id="ownerAvatar" title="Library Owner">R</div>
+      </div>
+    </header>
+
+    <!-- 1. HOME DASHBOARD -->
+    <section class="page active" id="page-home">
+      <div class="hero-card">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">✦ LoomiNook Personal Library</div>
+          <h2 id="heroGreeting">Welcome to Your Little Library.</h2>
+          <p>Every book opens a new world. Collect stories, discover ideas, and enjoy your reading journey.</p>
+          <div class="hero-search-row">
+            <div class="hero-search">
+              <span>⌕</span>
+              <input id="homeGlobalSearch" placeholder="Search books, authors, or shelves... (Enter)" />
+            </div>
+            <button class="btn btn-warm" data-go="books">Explore Books →</button>
+          </div>
+        </div>
+        <!-- Whimsical 3D Paper-Cut Library, Quilled Tree, Birds & Foliage SVG -->
+        <div class="hero-art">
+          <svg class="hero-svg" viewBox="0 0 460 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="alcoveBg" x1="0" y1="0" x2="0" y2="280" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#145054"/>
+                <stop offset="55%" stop-color="#0E3B3F"/>
+                <stop offset="100%" stop-color="#09292C"/>
+              </linearGradient>
+              <linearGradient id="shelfEdge" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#2E8689"/>
+                <stop offset="50%" stop-color="#247073"/>
+                <stop offset="100%" stop-color="#1A595C"/>
+              </linearGradient>
+              <linearGradient id="leafMint" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#88CFC4"/>
+                <stop offset="100%" stop-color="#3E8F8A"/>
+              </linearGradient>
+              <linearGradient id="leafSage" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#C8D69B"/>
+                <stop offset="100%" stop-color="#6F9472"/>
+              </linearGradient>
+              <linearGradient id="coralFlower" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#E87764"/>
+                <stop offset="100%" stop-color="#B84336"/>
+              </linearGradient>
+              <filter id="paperShadow" x="-12%" y="-12%" width="128%" height="128%">
+                <feDropShadow dx="1.5" dy="3.5" stdDeviation="2.5" flood-color="#061A1C" flood-opacity="0.52"/>
+              </filter>
+              <filter id="deepShadow" x="-15%" y="-15%" width="135%" height="135%">
+                <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#041214" flood-opacity="0.62"/>
+              </filter>
+              <clipPath id="sceneClip">
+                <rect width="460" height="280" rx="16"/>
+              </clipPath>
+            </defs>
+
+            <g clip-path="url(#sceneClip)">
+              <!-- Deep Teal Alcove Backdrop -->
+              <rect width="460" height="280" fill="url(#alcoveBg)"/>
+
+              <!-- ========== LEFT BOOKSHELF WING ========== -->
+              <g filter="url(#paperShadow)">
+                <rect x="0" y="0" width="112" height="280" fill="#0B3336"/>
+                <!-- Vertical Dividers -->
+                <rect x="50" y="0" width="9" height="280" fill="url(#shelfEdge)"/>
+                <rect x="106" y="0" width="9" height="280" fill="url(#shelfEdge)"/>
+                <!-- Horizontal Shelf Planks -->
+                <path d="M0 64L50 76V83L0 71Z" fill="#237275"/>
+                <path d="M59 86L106 95V102L59 93Z" fill="#237275"/>
+                <path d="M0 132L50 140V147L0 139Z" fill="#237275"/>
+                <path d="M59 144L106 150V157L59 151Z" fill="#237275"/>
+                <path d="M0 202L50 206V213L0 209Z" fill="#237275"/>
+                <path d="M59 202L106 205V212L59 209Z" fill="#237275"/>
+
+                <!-- Left Books Row 1 -->
+                <rect x="4" y="20" width="8" height="44" rx="1" fill="#C94A38" transform="skewY(10)"/>
+                <rect x="14" y="24" width="7" height="42" rx="1" fill="#EFE4CE" transform="skewY(10)"/>
+                <rect x="23" y="22" width="9" height="46" rx="1" fill="#A63428" transform="skewY(10)"/>
+                <rect x="34" y="28" width="7" height="42" rx="1" fill="#D49A4A" transform="skewY(10)"/>
+                <rect x="64" y="42" width="11" height="45" rx="1.5" fill="#B84534"/>
+                <rect x="76" y="48" width="8" height="40" rx="1.5" fill="#E39D3B"/>
+                <rect x="86" y="58" width="9" height="32" rx="1.5" fill="#9E3125" transform="rotate(-10 86 58)"/>
+
+                <!-- Left Books Row 2 -->
+                <rect x="4" y="88" width="10" height="44" rx="1" fill="#9E2D22"/>
+                <rect x="16" y="92" width="8" height="42" rx="1" fill="#D98B38"/>
+                <rect x="26" y="90" width="7" height="45" rx="1" fill="#E8B952"/>
+                <!-- Little coral bird perched on left-inner shelf -->
+                <g transform="translate(76 119)">
+                  <path d="M4 16C4 8 10 5 16 11L23 22L14 19L6 20Z" fill="#D95B48"/>
+                  <path d="M10 18L8 25M14 19L15 25" stroke="#54281E" stroke-width="1.3"/>
+                  <circle cx="9" cy="10" r="1" fill="#182224"/>
+                </g>
+
+                <!-- Left Books Row 3 -->
+                <rect x="4" y="156" width="9" height="45" rx="1" fill="#C45339"/>
+                <rect x="15" y="160" width="8" height="42" rx="1" fill="#E3A845"/>
+                <rect x="25" y="158" width="8" height="44" rx="1" fill="#8C2E24"/>
+                <rect x="63" y="162" width="7" height="40" rx="1" fill="#EFE4CE"/>
+                <rect x="72" y="160" width="9" height="42" rx="1" fill="#B84336"/>
+                <rect x="83" y="166" width="7" height="36" rx="1" fill="#5D7D6E"/>
+              </g>
+
+              <!-- ========== CENTER RECESSED BOOKSHELF ========== -->
+              <g filter="url(#paperShadow)">
+                <rect x="164" y="42" width="142" height="238" fill="#0E4448"/>
+                <!-- Center Frame Pillars -->
+                <rect x="160" y="34" width="8" height="246" fill="url(#shelfEdge)"/>
+                <rect x="300" y="34" width="8" height="246" fill="url(#shelfEdge)"/>
+                <!-- Center Shelf Planks -->
+                <rect x="166" y="92" width="136" height="6" fill="#26797D"/>
+                <rect x="166" y="114" width="136" height="6" fill="#26797D"/>
+                <rect x="166" y="148" width="136" height="6" fill="#26797D"/>
+                <rect x="166" y="186" width="136" height="6" fill="#26797D"/>
+                <rect x="166" y="222" width="136" height="6" fill="#26797D"/>
+
+                <!-- Top Center Stacked Horizontal Books -->
+                <rect x="242" y="80" width="54" height="12" rx="1.5" fill="#F2E9D8"/>
+                <line x1="244" y1="84" x2="294" y2="84" stroke="#C5B9A5" stroke-width="1"/>
+                <line x1="244" y1="88" x2="294" y2="88" stroke="#C5B9A5" stroke-width="1"/>
+                <!-- Row 2 Horizontal Red-Spined Books -->
+                <rect x="218" y="100" width="40" height="14" rx="1.5" fill="#EFE5D4"/>
+                <rect x="218" y="100" width="6" height="14" rx="1" fill="#C94B3B"/>
+                <rect x="260" y="100" width="38" height="14" rx="1.5" fill="#EFE5D4"/>
+                <rect x="260" y="100" width="38" height="3.5" fill="#B83F32"/>
+                <!-- Row 3 Books -->
+                <rect x="222" y="136" width="38" height="12" rx="1" fill="#EFE5D4"/>
+                <rect x="264" y="120" width="10" height="28" rx="1" fill="#C95944"/>
+                <rect x="276" y="123" width="8" height="25" rx="1" fill="#7D8C78"/>
+                <rect x="286" y="121" width="9" height="27" rx="1" fill="#3D5954"/>
+
+                <!-- CENTERPIECE: TWO OPEN 3D PAPER-CUT BOOKS -->
+                <!-- Upper Open Book -->
+                <g transform="translate(182 154)" filter="url(#paperShadow)">
+                  <path d="M0 28Q24 22 44 31Q66 22 90 28L94 31Q66 26 44 35Q22 26 -4 31Z" fill="#C95342"/>
+                  <path d="M4 25L12 6Q30 10 44 24Q58 10 78 13L88 26Q64 21 44 30Q24 21 4 25Z" fill="#FBF6EA"/>
+                  <path d="M7 22L14 11Q30 14 44 26M9 18L15 15Q31 18 44 27" stroke="#C4B69E" stroke-width="1"/>
+                  <path d="M84 22L75 16Q58 16 44 26" stroke="#C4B69E" stroke-width="1"/>
+                  <!-- Leaning little white book next to it -->
+                  <rect x="96" y="5" width="9" height="26" rx="1" fill="#E8E1D5" transform="rotate(18 96 5)"/>
+                </g>
+
+                <!-- Lower Open Book -->
+                <g transform="translate(182 190)" filter="url(#paperShadow)">
+                  <path d="M0 28Q24 22 44 31Q66 22 90 28L94 31Q66 26 44 35Q22 26 -4 31Z" fill="#C95342"/>
+                  <path d="M2 25L11 8Q30 12 44 25Q59 11 79 7L89 25Q64 20 44 30Q24 20 2 25Z" fill="#F7EFE0"/>
+                  <path d="M6 21L14 13Q30 16 44 27M84 20L76 12Q60 15 44 27" stroke="#BCAE96" stroke-width="1.1"/>
+                  <path d="M8 17L15 17Q31 20 44 28M81 16L74 16Q58 19 44 28" stroke="#D1C3AB" stroke-width=".9"/>
+                  <!-- Tiny gold paper figurine on shelf -->
+                  <circle cx="96" cy="14" r="3.5" fill="#E3B956"/>
+                  <path d="M93 18H99L100 28H92Z" fill="#C9963B"/>
+                </g>
+
+                <!-- Bottom Row Standing Books -->
+                <rect x="174" y="232" width="7" height="40" fill="#9E3B2E"/>
+                <rect x="183" y="230" width="8" height="42" fill="#C96B44"/>
+                <rect x="193" y="234" width="6" height="38" fill="#D9B468"/>
+                <rect x="201" y="231" width="9" height="41" fill="#78523A"/>
+                <rect x="212" y="235" width="7" height="37" fill="#526E62"/>
+                <rect x="222" y="230" width="8" height="42" fill="#C44D3B"/>
+                <rect x="232" y="233" width="7" height="39" fill="#E3D4B8"/>
+                <rect x="242" y="231" width="8" height="41" fill="#8C6344"/>
+                <rect x="252" y="234" width="7" height="38" fill="#A84434"/>
+                <rect x="262" y="232" width="8" height="40" fill="#6E8272"/>
+                <rect x="272" y="230" width="7" height="42" fill="#D99B48"/>
+                <rect x="282" y="234" width="8" height="38" fill="#8A342B"/>
+              </g>
+
+              <!-- ========== RIGHT BOOKSHELF WING ========== -->
+              <g filter="url(#paperShadow)">
+                <rect x="308" y="0" width="152" height="280" fill="#0B3538"/>
+                <!-- Vertical Dividers -->
+                <rect x="308" y="0" width="9" height="280" fill="url(#shelfEdge)"/>
+                <rect x="402" y="0" width="9" height="280" fill="url(#shelfEdge)"/>
+                <!-- Horizontal Planks -->
+                <path d="M317 98L402 84V91L317 105Z" fill="#24777A"/>
+                <path d="M411 82L460 74V81L411 89Z" fill="#24777A"/>
+                <path d="M317 148L402 140V147L317 155Z" fill="#24777A"/>
+                <path d="M411 138L460 132V139L411 145Z" fill="#24777A"/>
+                <path d="M317 196L402 192V199L317 203Z" fill="#24777A"/>
+                <path d="M411 190L460 186V193L411 197Z" fill="#24777A"/>
+
+                <!-- Right Books -->
+                <rect x="322" y="42" width="14" height="52" rx="1.5" fill="#9E9438"/>
+                <rect x="376" y="54" width="10" height="34" rx="1" fill="#7D2E25" transform="rotate(8 376 54)"/>
+                <rect x="388" y="46" width="8" height="40" rx="1" fill="#D4A642"/>
+                <rect x="320" y="156" width="7" height="39" fill="#EFE4CE"/>
+                <rect x="329" y="154" width="8" height="41" fill="#C44838"/>
+                <rect x="339" y="158" width="7" height="37" fill="#5D7D72"/>
+                <rect x="350" y="160" width="11" height="36" fill="#B84132" transform="rotate(-14 350 160)"/>
+                <rect x="372" y="154" width="8" height="40" fill="#E39D3B"/>
+                <rect x="382" y="152" width="8" height="42" fill="#A63529"/>
+                <rect x="392" y="156" width="7" height="38" fill="#D9B662"/>
+              </g>
+
+              <!-- ========== PAPER-CUT BIRDS ON SHELVES ========== -->
+              <g filter="url(#paperShadow)">
+                <!-- Pair of birds on top center white books -->
+                <g transform="translate(245 56)">
+                  <path d="M2 8C7 10 12 4 17 4C20 4 22 6 22 9C22 15 16 19 10 19C6 19 3 15 2 8Z" fill="#BFD0D4"/>
+                  <polygon points="21,6 25,7 21,9" fill="#E39D3B"/>
+                  <circle cx="18" cy="7" r="1" fill="#172A2C"/>
+                  <path d="M10 19L9 24M14 19L15 24" stroke="#C98A42" stroke-width="1.3"/>
+                </g>
+                <g transform="translate(274 54)">
+                  <path d="M24 6C19 9 14 2 9 3C6 3 4 6 5 10C6 16 11 20 17 19C21 18 23 13 24 6Z" fill="#D14A38"/>
+                  <polygon points="5,6 1,7 5,9" fill="#E8B854"/>
+                  <circle cx="9" cy="7" r="1" fill="#172A2C"/>
+                  <path d="M12 19L11 25M16 19L17 25" stroke="#5E2920" stroke-width="1.3"/>
+                </g>
+
+                <!-- Large Blue-Grey Bird on Right Upper Shelf -->
+                <g transform="translate(322 58)">
+                  <path d="M0 38L19 23C22 14 29 8 34 6C38 5 41 8 42 13C44 21 38 30 28 32L6 41Z" fill="#9CBAC0"/>
+                  <path d="M18 26C26 26 35 21 39 13C41 20 35 29 26 31Z" fill="#1B3236"/>
+                  <polygon points="38,7 44,9 39,12" fill="#E39B44"/>
+                  <circle cx="35" cy="9" r="1.2" fill="#102224"/>
+                  <path d="M26 32L24 38M31 31L33 37" stroke="#C94B3B" stroke-width="1.5"/>
+                </g>
+
+                <!-- Pair of Birds on Right Middle Shelf -->
+                <g transform="translate(324 118)">
+                  <path d="M2 10C6 6 12 8 15 13L21 15L14 18C9 21 3 18 2 10Z" fill="#D4503B"/>
+                  <path d="M8 19L7 26M12 19L13 26" stroke="#4D241C" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(342 108)">
+                  <path d="M0 10C6 11 12 4 17 2C21 1 24 4 23 9C22 16 15 20 8 19Z" fill="#A6C4C9"/>
+                  <polygon points="22,4 27,5 22,8" fill="#E3A548"/>
+                  <circle cx="19" cy="6" r="1" fill="#14292B"/>
+                  <path d="M11 19L9 28M16 18L18 27" stroke="#C95842" stroke-width="1.4"/>
+                </g>
+
+                <!-- Coral & Grey Birds on Far Right -->
+                <g transform="translate(422 50)">
+                  <path d="M22 2C19 10 14 10 9 11C5 12 4 17 7 22C11 26 19 25 22 18C24 12 24 6 22 2Z" fill="#D44C38"/>
+                  <polygon points="6,14 1,16 6,18" fill="#E8B44C"/>
+                  <circle cx="9" cy="14" r="1.1" fill="#182224"/>
+                  <path d="M13 24L12 31M17 24L18 31" stroke="#4A2118" stroke-width="1.3"/>
+                </g>
+                <g transform="translate(428 98)">
+                  <path d="M4 8C10 2 20 4 24 12C26 18 21 24 13 24C6 24 2 16 4 8Z" fill="#8B9B9E"/>
+                  <polygon points="4,12 0,13 4,15" fill="#E39B44"/>
+                  <circle cx="8" cy="12" r="1.1" fill="#121F21"/>
+                  <path d="M13 24L12 31M18 24L19 31" stroke="#C44D3B" stroke-width="1.3"/>
+                </g>
+              </g>
+
+              <!-- ========== WHIMSICAL PAPER-QUILLED TREE ========== -->
+              <g filter="url(#paperShadow)">
+                <!-- Main Curving Paper-Quilled Trunk & Branches -->
+                <path d="M148 256C146 210 132 180 156 144C178 112 198 112 212 80C224 52 240 44 252 16" stroke="#5A3324" stroke-width="10" stroke-linecap="round"/>
+                <path d="M148 256C146 210 132 180 156 144C178 112 198 112 212 80C224 52 240 44 252 16" stroke="#E8D8C3" stroke-width="2" stroke-linecap="round"/>
+                <!-- Left Secondary Branches -->
+                <path d="M164 132C154 102 174 82 198 62" stroke="#5A3324" stroke-width="6.5" stroke-linecap="round"/>
+                <path d="M164 132C154 102 174 82 198 62" stroke="#DFCCB4" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M170 96C152 80 136 74 126 60" stroke="#5A3324" stroke-width="5" stroke-linecap="round"/>
+                <path d="M170 96C152 80 136 74 126 60" stroke="#DFCCB4" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M196 64C198 42 204 28 212 12" stroke="#5A3324" stroke-width="5" stroke-linecap="round"/>
+                <path d="M196 64C198 42 204 28 212 12" stroke="#DFCCB4" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M176 48C164 36 154 24 146 8" stroke="#5A3324" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M176 48C164 36 154 24 146 8" stroke="#DFCCB4" stroke-width="1.1" stroke-linecap="round"/>
+
+                <!-- Decorative Quilled Paper Coils along Lower Trunk -->
+                <g stroke-width="1.4">
+                  <circle cx="144" cy="144" r="6" fill="#0E3B3F" stroke="#E8D8C3"/>
+                  <circle cx="144" cy="144" r="3" fill="none" stroke="#C96A52"/>
+                  <circle cx="156" cy="156" r="5" fill="#0E3B3F" stroke="#F0D999"/>
+                  <circle cx="136" cy="164" r="7" fill="#0E3B3F" stroke="#88CFC4"/>
+                  <circle cx="136" cy="164" r="3.5" fill="none" stroke="#EFE4CE"/>
+                  <circle cx="149" cy="176" r="6.5" fill="#0E3B3F" stroke="#D97A64"/>
+                  <circle cx="149" cy="176" r="3" fill="none" stroke="#EFE4CE"/>
+                  <circle cx="132" cy="186" r="5.5" fill="#0E3B3F" stroke="#EFE4CE"/>
+                  <circle cx="146" cy="198" r="8" fill="#0E3B3F" stroke="#C95842"/>
+                  <circle cx="146" cy="198" r="4.5" fill="none" stroke="#88CFC4"/>
+                  <circle cx="130" cy="206" r="6" fill="#0E3B3F" stroke="#E8C66D"/>
+                  <circle cx="152" cy="218" r="6.5" fill="#0E3B3F" stroke="#88CFC4"/>
+                  <circle cx="136" cy="224" r="7.5" fill="#0E3B3F" stroke="#EFE4CE"/>
+                  <circle cx="136" cy="224" r="4" fill="none" stroke="#D96B52"/>
+                  <circle cx="148" cy="238" r="6" fill="#0E3B3F" stroke="#E8C66D"/>
+                </g>
+
+                <!-- Paper-Cut Tree Leaves & Tiny Blossoms -->
+                <path d="M138 48C144 38 156 40 158 50C148 56 140 54 138 48Z" fill="url(#leafMint)"/>
+                <path d="M168 32C176 22 188 26 188 36C178 42 170 38 168 32Z" fill="url(#leafMint)"/>
+                <path d="M196 34C204 24 218 28 216 40C206 44 198 40 196 34Z" fill="url(#leafSage)"/>
+                <path d="M214 48C224 40 238 44 236 56C226 60 216 56 214 48Z" fill="url(#leafMint)"/>
+                <path d="M248 44C258 34 272 38 268 50C258 54 250 50 248 44Z" fill="url(#leafMint)"/>
+                <path d="M174 84C182 74 196 76 194 88C184 94 176 90 174 84Z" fill="url(#leafMint)"/>
+                <path d="M148 76C156 66 168 70 166 80C156 86 148 82 148 76Z" fill="url(#leafSage)"/>
+                <!-- Delicate Coral & Cream Blossoms on Branches -->
+                <circle cx="164" cy="58" r="4" fill="#F4C5A8"/><circle cx="164" cy="58" r="1.5" fill="#B84B3B"/>
+                <circle cx="212" cy="52" r="4" fill="#F7E4C8"/><circle cx="212" cy="52" r="1.5" fill="#C9644C"/>
+                <circle cx="186" cy="96" r="3.5" fill="#F4C5A8"/><circle cx="186" cy="96" r="1.3" fill="#B84B3B"/>
+                <circle cx="230" cy="70" r="3.5" fill="#F7E4C8"/><circle cx="230" cy="70" r="1.3" fill="#C9644C"/>
+                <!-- Tiny golden butterfly -->
+                <path d="M194 134C190 128 198 124 200 130C204 126 208 132 202 136C205 140 198 142 197 137C193 141 189 138 194 134Z" fill="#F0D06B"/>
+              </g>
+
+              <!-- ========== LUSH TOP PAPER-CUT CANOPY ========== -->
+              <g filter="url(#deepShadow)">
+                <!-- Left-Top Leaves -->
+                <path d="M40 0C42 18 54 24 62 12C66 24 78 24 84 6L88 0Z" fill="#9BB58B"/>
+                <path d="M78 0C82 28 96 40 110 26C106 44 120 50 132 34C138 18 132 6 124 0Z" fill="url(#leafMint)"/>
+                <path d="M108 0C114 26 126 42 140 36C146 22 140 10 134 0Z" fill="url(#leafSage)"/>
+                <!-- Center-Top & Right-Top Rich Layered Leaves + Flower -->
+                <path d="M238 0C244 20 260 28 272 16C282 28 298 22 302 0Z" fill="url(#leafMint)"/>
+                <path d="M286 0C292 24 308 38 326 26C322 44 338 52 350 34C364 42 378 30 376 0Z" fill="#3B918B"/>
+                <path d="M366 0C368 24 382 36 396 22C402 36 418 32 424 12C434 26 452 22 456 0Z" fill="url(#leafSage)"/>
+                <!-- Prominent Layered Mint-Petal Flower at Top Right -->
+                <g transform="translate(314 22)">
+                  <path d="M0 -18C6 -10 6 -2 0 0C-6 -2 -6 -10 0 -18Z" fill="#7AC7BC"/>
+                  <path d="M17 -6C9 -2 2 2 0 0C2 -6 10 -10 17 -6Z" fill="#5DB3A8"/>
+                  <path d="M12 15C4 10 -1 4 0 0C5 1 11 7 12 15Z" fill="#7AC7BC"/>
+                  <path d="M-12 15C-11 7 -5 1 0 0C1 4 -4 10 -12 15Z" fill="#5DB3A8"/>
+                  <path d="M-17 -6C-10 -10 -2 -6 0 0C-2 2 -9 -2 -17 -6Z" fill="#9BD9CE"/>
+                  <circle cx="0" cy="0" r="6.5" fill="#F2C8B2"/>
+                  <circle cx="0" cy="0" r="3" fill="#B84B3B"/>
+                </g>
+              </g>
+
+              <!-- ========== LUSH BOTTOM FOREGROUND PAPER-CUT GARDEN ========== -->
+              <g filter="url(#deepShadow)">
+                <!-- Back Layer Deep Teal Foliage -->
+                <path d="M0 242C24 226 48 232 68 250C88 222 118 220 144 246C174 224 206 238 232 254C262 224 294 218 326 244C358 214 396 218 424 242C440 228 452 228 460 236V280H0Z" fill="#185C5F"/>
+                <!-- Mid Layer Mint & Sage Paper-Cut Leaves -->
+                <path d="M0 258C26 236 58 242 84 268C112 238 148 242 178 272C210 244 244 248 272 268C304 234 344 236 378 264C406 236 438 238 460 258V280H0Z" fill="#2F807C"/>
+                <path d="M266 254C276 226 302 222 320 248C334 228 362 232 374 262C396 238 426 242 444 274H256Z" fill="#6AA89E"/>
+
+                <!-- Large Coral Poppy Flower (Bottom Left) -->
+                <g transform="translate(34 222)">
+                  <circle cx="0" cy="-7" r="8" fill="url(#coralFlower)"/>
+                  <circle cx="7" cy="2" r="8" fill="#D4523E"/>
+                  <circle cx="-7" cy="3" r="8" fill="#E36E58"/>
+                  <circle cx="0" cy="8" r="7" fill="#C44634"/>
+                  <circle cx="0" cy="1" r="4" fill="#3B231C"/>
+                </g>
+
+                <!-- Golden Daisy Blossom (Bottom Left) -->
+                <g transform="translate(54 252)">
+                  <ellipse cx="0" cy="-9" rx="3.2" ry="7" fill="#E8C65B"/>
+                  <ellipse cx="8" cy="-4" rx="3.2" ry="7" transform="rotate(60 8 -4)" fill="#F0D475"/>
+                  <ellipse cx="8" cy="5" rx="3.2" ry="7" transform="rotate(120 8 5)" fill="#E0B648"/>
+                  <ellipse cx="0" cy="9" rx="3.2" ry="7" fill="#E8C65B"/>
+                  <ellipse cx="-8" cy="5" rx="3.2" ry="7" transform="rotate(60 -8 5)" fill="#F0D475"/>
+                  <ellipse cx="-8" cy="-4" rx="3.2" ry="7" transform="rotate(120 -8 -4)" fill="#E0B648"/>
+                  <circle cx="0" cy="0" r="4" fill="#8C592B"/>
+                </g>
+
+                <!-- Prominent Coral Layered Hibiscus (Bottom Right-Center) -->
+                <g transform="translate(328 214)">
+                  <path d="M0 -18C9 -16 14 -8 10 0C16 4 14 14 5 15C2 20 -6 20 -9 14C-16 13 -18 4 -12 -2C-16 -10 -9 -18 0 -18Z" fill="url(#coralFlower)"/>
+                  <path d="M0 -10L0 10M-10 0L10 0M-7 -7L7 7M7 -7L-7 7" stroke="#9E3124" stroke-width="1"/>
+                  <circle cx="0" cy="0" r="3.5" fill="#3A1D16"/>
+                </g>
+
+                <!-- Golden Star Flower (Far Right) -->
+                <g transform="translate(446 164)">
+                  <ellipse cx="0" cy="-12" rx="3.5" ry="9" fill="#DEC468"/>
+                  <ellipse cx="11" cy="-3" rx="3.5" ry="9" transform="rotate(72 11 -3)" fill="#C9B056"/>
+                  <ellipse cx="7" cy="10" rx="3.5" ry="9" transform="rotate(144 7 10)" fill="#DEC468"/>
+                  <ellipse cx="-7" cy="10" rx="3.5" ry="9" transform="rotate(216 -7 10)" fill="#C9B056"/>
+                  <ellipse cx="-11" cy="-3" rx="3.5" ry="9" transform="rotate(288 -11 -3)" fill="#DEC468"/>
+                  <circle cx="0" cy="0" r="4" fill="#6B5428"/>
+                </g>
+
+                <!-- Small Coral Accent Flowers & Berries -->
+                <g transform="translate(72 228)">
+                  <circle cx="0" cy="-4" r="3.5" fill="#E36B54"/>
+                  <circle cx="4" cy="1" r="3.5" fill="#D4503B"/>
+                  <circle cx="-4" cy="1" r="3.5" fill="#D4503B"/>
+                  <circle cx="0" cy="5" r="3.5" fill="#E36B54"/>
+                  <circle cx="0" cy="1" r="2" fill="#F2D078"/>
+                </g>
+                <g transform="translate(424 218)">
+                  <circle cx="0" cy="-5" r="4.5" fill="#D94D3B"/>
+                  <circle cx="5" cy="1" r="4.5" fill="#C43E2E"/>
+                  <circle cx="-5" cy="1" r="4.5" fill="#E36552"/>
+                  <circle cx="0" cy="6" r="4.5" fill="#D94D3B"/>
+                  <circle cx="0" cy="1" r="2.2" fill="#3A1C16"/>
+                </g>
+                <circle cx="106" cy="262" r="3" fill="#F0CE68"/>
+                <circle cx="144" cy="260" r="3" fill="#F0CE68"/>
+                <circle cx="348" cy="264" r="3.2" fill="#E36552"/>
+                <circle cx="362" cy="260" r="2.8" fill="#F0CE68"/>
+                <circle cx="384" cy="268" r="6" fill="#C94838"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4 Interactive Pastel Summary Cards -->
+      <div class="stats-grid">
+        <button class="stat-card s-cream" data-stat-filter="All">
+          <div class="stat-3d-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="6" height="16" rx="2" fill="#214F51"/><rect x="11" y="6" width="5" height="14" rx="2" fill="#C77D58"/><rect x="17" y="5" width="4" height="15" rx="1.5" fill="#C5A66A"/></svg>
+          </div>
+          <div><strong id="statTotal">0</strong><span>Total Books</span></div>
+        </button>
+        <button class="stat-card s-sage" data-stat-filter="Reading">
+          <div class="stat-3d-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M3 6.5C6 5 9.5 5 12 7V19C9.5 17 6 17 3 18.5V6.5Z" fill="#8D9B83"/><path d="M21 6.5C18 5 14.5 5 12 7V19C14.5 17 18 17 21 18.5V6.5Z" fill="#214F51"/></svg>
+          </div>
+          <div><strong id="statReading">0</strong><span>Currently Reading</span></div>
+        </button>
+        <button class="stat-card s-gold" data-stat-filter="Completed">
+          <div class="stat-3d-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#C5A66A"/><path d="M8.5 12.5L11 15L16 9.5" stroke="#FFFEFA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div><strong id="statCompleted">0</strong><span>Completed Books</span></div>
+        </button>
+        <button class="stat-card s-pink" data-go="favorites">
+          <div class="stat-3d-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 20.5S4 15.2 4 9.5C4 6.5 6.4 4.5 9 4.5C10.6 4.5 11.6 5.4 12 6.4C12.4 5.4 13.4 4.5 15 4.5C17.6 4.5 20 6.5 20 9.5C20 15.2 12 20.5 12 20.5Z" fill="#D9A5A0"/></svg>
+          </div>
+          <div><strong id="statFavorites">0</strong><span>Favorite Books</span></div>
+        </button>
+      </div>
+
+      <!-- Continue Reading -->
+      <div class="section-head">
+        <div><h2>Continue Reading</h2><p>Pick up right where you left off in your Reading Room.</p></div>
+        <button class="text-link" data-go="reader">Open Reading Room →</button>
+      </div>
+      <div class="continue-grid" id="homeContinueGrid"></div>
+
+      <!-- Visual Bookshelf Preview -->
+      <div class="section-head">
+        <div><h2>My Shelves</h2><p>Your dimensional wooden bookshelves, arranged your way.</p></div>
+        <button class="text-link" data-go="shelves">View All Shelves →</button>
+      </div>
+      <div class="shelves-3d-grid" id="homeShelvesPreview"></div>
+
+      <!-- Recently Added -->
+      <div class="section-head">
+        <div><h2>Recently Added</h2><p>Fresh additions to your personal digital library.</p></div>
+        <button class="text-link" data-go="books">See All Books →</button>
+      </div>
+      <div class="book-grid" id="homeRecentBooks"></div>
+
+      <!-- Reading Goal & Activity Snapshot -->
+      <div class="section-head">
+        <div><h2>Reading Goal & Rhythm</h2><p>A gentle snapshot of your reading year.</p></div>
+        <button class="text-link" data-go="insights">Full Insights →</button>
+      </div>
+      <div class="panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;align-items:center">
+        <div>
+          <div class="panel-label">Annual Reading Goal</div>
+          <h3 id="homeGoalTitle" style="font-size:19px">0 of 20 Books Completed</h3>
+          <div class="progress-bar" style="height:10px;margin:10px 0"><i id="homeGoalBar" style="width:0%"></i></div>
+          <span id="homeGoalSub" style="font-size:12px;color:var(--muted)">Keep turning pages at your own pace.</span>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button class="btn btn-soft" data-go="notes">✎ Reading Notes</button>
+          <button class="btn btn-primary" data-go="insights">View Reading Insights →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MY BOOKS — DIGITAL BOOK CATALOG -->
+    <section class="page" id="page-books">
+      <div class="section-head" style="margin-top:0">
+        <div><h2>My Books</h2><p>Browse, filter, edit metadata, and organize your entire catalog.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" id="toggleViewMode">☰ List View</button>
+          <button class="btn btn-primary btn-sm" id="addBookBtn">＋ Add New Book</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:18px;display:grid;gap:12px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <div class="searchbar" style="flex:1;min-width:220px">
+            <span>⌕</span>
+            <input id="catalogSearch" placeholder="Search title, author, category, or tags..." />
+            <span class="kbd">⌘K</span>
+          </div>
+          <select id="filterShelf" class="input-sm" style="width:auto;min-width:165px"></select>
+          <select id="filterAuthor" class="input-sm" style="width:auto;min-width:155px"></select>
+          <select id="sortBooks" class="input-sm" style="width:auto;min-width:155px">
+            <option value="recent">Sort: Date Added</option>
+            <option value="opened">Sort: Last Opened</option>
+            <option value="title">Sort: Title (A–Z)</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center" id="statusFilterChips">
+          <button class="chip active" data-status="All">All Status</button>
+          <button class="chip" data-status="Reading">Reading</button>
+          <button class="chip" data-status="To Read">To Read</button>
+          <button class="chip" data-status="Completed">Completed</button>
+        </div>
+      </div>
+
+      <div id="catalogContainer"></div>
+    </section>
+
+    <!-- 3. MY SHELVES — VISUAL 3D DIGITAL BOOKSHELF -->
+    <section class="page" id="page-shelves">
+      <div id="shelvesOverview">
+        <div class="section-head" style="margin-top:0">
+          <div><h2>My Shelves</h2><p>Your signature 3D wooden bookshelves. Click any shelf to explore its collection.</p></div>
+          <button class="btn btn-primary btn-sm" id="createShelfBtn">＋ Create New Shelf</button>
+        </div>
+        <div class="shelves-3d-grid" id="allShelvesGrid"></div>
+      </div>
+
+      <!-- Dedicated Shelf Collection View -->
+      <div id="shelfDetailView" class="hidden">
+        <div class="panel" style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="btn btn-soft btn-sm" id="backToShelves">← All Shelves</button>
+            <div>
+              <h2 id="detailShelfTitle" style="margin:0;font-size:21px;color:var(--walnut-deep)">Shelf</h2>
+              <p id="detailShelfDesc" style="margin:3px 0 0;font-size:12px;color:var(--muted)"></p>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" id="detailAddExistingBook">＋ Assign Books</button>
+            <button class="btn btn-primary btn-sm" id="detailEditShelf">✎ Edit Shelf</button>
+          </div>
+        </div>
+        <div class="book-grid" id="detailShelfBooks"></div>
+      </div>
+    </section>
+
+    <!-- 4. READING ROOM — PREMIUM FLIP BOOK READER -->
+    <section class="page" id="page-reader">
+      <div class="reader-shell" id="readerShell">
+        <div class="section-head" style="margin-top:0;margin-bottom:12px">
+          <div>
+            <h2 id="readerBookTitle">Reading Room</h2>
+            <p id="readerBookMeta">Select a book to begin reading.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-soft btn-sm" id="readerPickBookBtn">▤ Change Book</button>
+            <button class="btn btn-outline btn-sm" id="readerFavBtn">♡ Favorite</button>
+            <button class="btn btn-primary btn-sm" id="toggleFullscreenBtn">⛶ Full Screen</button>
+          </div>
+        </div>
+
+        <div class="reader-layout">
+          <div>
+            <div class="reader-toolbar">
+              <button class="chip active" id="modeDoubleBtn">▥ Double Page</button>
+              <button class="chip" id="modeSingleBtn">▤ Single Page</button>
+              <span class="spacer"></span>
+              <button class="chip" data-paper="Light">Light</button>
+              <button class="chip active" data-paper="Sepia">Sepia</button>
+              <button class="chip" data-paper="Dark">Dark</button>
+              <span class="spacer"></span>
+              <button class="btn btn-outline btn-sm" id="zoomOutBtn">−</button>
+              <span id="zoomLabel" style="font-size:11.5px;font-weight:700;min-width:38px;text-align:center">100%</span>
+              <button class="btn btn-outline btn-sm" id="zoomInBtn">＋</button>
+              <button class="btn btn-soft btn-sm" id="zoomResetBtn">Reset</button>
+            </div>
+
+            <div class="flipbook-stage paper-sepia" id="flipbookStage">
+              <div class="flipbook-topbar">
+                <span id="stageBookLabel">LOOMINOOK EDITION</span>
+                <span id="stageFormatLabel">FLIP BOOK</span>
+              </div>
+
+              <!-- Sample Flip Book Spread -->
+              <div class="book-spread double" id="bookSpread"></div>
+
+              <!-- Real PDF Canvas Stage -->
+              <div id="pdfStage" class="hidden" style="background:#C8B8A2;border-radius:10px;overflow:auto;max-height:620px;padding:6px">
+                <div id="pdfPages" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+              </div>
+
+              <!-- Real EPUB Stage -->
+              <div id="epubStage" class="hidden" style="height:560px;background:#F3E7D2;border-radius:10px;overflow:hidden"></div>
+
+              <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px">
+                <button class="btn btn-outline btn-sm" id="prevPageBtn">← Previous</button>
+                <span id="pageIndicator" style="background:var(--white);padding:7px 14px;border-radius:10px;font-size:12px;font-weight:700;color:var(--walnut-deep)">1 – 2 / 200</span>
+                <button class="btn btn-outline btn-sm" id="nextPageBtn">Next →</button>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;margin-top:12px;font-size:12px;color:var(--muted)">
+              <span>Reading Progress</span>
+              <div class="progress-bar" style="flex:1"><i id="readerProgressFill" style="width:0%"></i></div>
+              <strong id="readerProgressPct" style="color:var(--teal)">0%</strong>
+            </div>
+          </div>
+
+          <!-- Reader Tools Sidebar -->
+          <aside class="reader-side">
+            <div class="panel">
+              <div class="panel-label">Search Inside Book</div>
+              <h3>Find words or phrases</h3>
+              <input class="input-sm" id="inBookSearch" placeholder="Type a word to search..." />
+              <div id="inBookSearchStatus" style="font-size:10.5px;color:var(--muted);margin-top:6px">Ready to search this book.</div>
+              <div class="search-hits" id="inBookSearchHits"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-label">Bookmark Page</div>
+              <h3>Save your place</h3>
+              <input class="input-sm" id="bmLabelInput" placeholder="Optional bookmark label..." style="margin-bottom:8px" />
+              <button class="btn btn-primary btn-sm" id="saveBookmarkBtn" style="width:100%">⚑ Bookmark Current Page</button>
+              <div id="readerBookBookmarks" style="display:grid;gap:6px;margin-top:10px"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-label">Notes & Highlights</div>
+              <h3>Journal for this page</h3>
+              <input class="input-sm" id="highlightQuoteInput" placeholder="Favorite quote / highlight (optional)..." style="margin-bottom:7px" />
+              <textarea class="input-sm" id="pageNoteInput" rows="3" placeholder="Write your reflection or note..."></textarea>
+              <button class="btn btn-warm btn-sm" id="saveNoteBtn" style="width:100%;margin-top:8px">✎ Save to Reading Notes</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FAVORITES -->
+    <section class="page" id="page-favorites">
+      <div class="section-head" style="margin-top:0">
+        <div><h2>Favorites</h2><p>The books closest to your heart.</p></div>
+      </div>
+      <div class="book-grid" id="favoritesGrid"></div>
+    </section>
+
+    <!-- 6. READING NOTES -->
+    <section class="page" id="page-notes">
+      <div class="section-head" style="margin-top:0">
+        <div><h2>Reading Notes</h2><p>Your searchable journal of highlights, quotes, and reflections.</p></div>
+      </div>
+      <div class="panel" style="margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <div class="searchbar" style="flex:1;min-width:220px">
+          <span>⌕</span>
+          <input id="notesSearch" placeholder="Search notes or quotes..." />
+        </div>
+        <select id="notesBookFilter" class="input-sm" style="width:auto;min-width:180px"></select>
+      </div>
+      <div class="card-stack" id="notesList"></div>
+    </section>
+
+    <!-- 7. READING HISTORY (History + Saved Bookmarks) -->
+    <section class="page" id="page-history">
+      <div class="section-head" style="margin-top:0">
+        <div><h2>Reading History & Bookmarks</h2><p>Chronological log of your recently opened books and saved page bookmarks.</p></div>
+        <div style="display:flex;gap:7px">
+          <button class="chip active" data-hist-tab="all">All Activity</button>
+          <button class="chip" data-hist-tab="bookmarks">Saved Bookmarks</button>
+        </div>
+      </div>
+      <div class="card-stack" id="historyList"></div>
+    </section>
+
+    <!-- 8. READING INSIGHTS -->
+    <section class="page" id="page-insights">
+      <div class="section-head" style="margin-top:0">
+        <div><h2>Reading Insights</h2><p>Celebrate your reading milestones and yearly rhythm.</p></div>
+      </div>
+      <div class="insights-grid">
+        <div class="panel"><div class="panel-label">Completed</div><h3 id="insCompleted" style="font-size:30px;margin:4px 0">0</h3><span style="font-size:11.5px;color:var(--muted)">Books finished</span></div>
+        <div class="panel"><div class="panel-label">Pages Read</div><h3 id="insPages" style="font-size:30px;margin:4px 0">0</h3><span style="font-size:11.5px;color:var(--muted)">Total pages turned</span></div>
+        <div class="panel"><div class="panel-label">Reading Streak</div><h3 id="insStreak" style="font-size:30px;margin:4px 0">14</h3><span style="font-size:11.5px;color:var(--muted)">Active reading days</span></div>
+        <div class="panel"><div class="panel-label">Top Shelf</div><h3 id="insTopShelf" style="font-size:18px;margin:10px 0 4px">—</h3><span style="font-size:11.5px;color:var(--muted)">Most collected shelf</span></div>
+      </div>
+
+      <div class="section-head">
+        <div><h2>Annual Reading Goal</h2><p>Adjust your yearly target anytime.</p></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="number" id="goalInput" min="1" max="365" class="input-sm" style="width:84px" />
+          <button class="btn btn-primary btn-sm" id="updateGoalBtn">Update Goal</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong class="serif" style="font-size:18px;color:var(--walnut-deep)" id="insGoalText">0 of 20 books</strong>
+          <strong style="color:var(--teal)" id="insGoalPct">0%</strong>
+        </div>
+        <div class="progress-bar" style="height:11px;margin:12px 0"><i id="insGoalBar" style="width:0%"></i></div>
+        <span id="insGoalRem" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+
+      <div class="section-head">
+        <div><h2>Monthly Reading Activity</h2><p>Books & sessions across the year.</p></div>
+      </div>
+      <div class="panel">
+        <div class="bar-chart" id="monthlyChart"></div>
+      </div>
+    </section>
+
+    <!-- 9. SETTINGS -->
+    <section class="page" id="page-settings">
+      <div class="section-head" style="margin-top:0">
+        <div><h2>Settings & Cloud Hosting</h2><p>Manage Cloud Sync, Google Drive PDF/EPUB storage, and hosting readiness.</p></div>
+      </div>
+      <div class="panel" style="max-width:740px;display:grid;gap:20px">
+        <!-- Cloud Sync Status -->
+        <div>
+          <div class="panel-label">Cloud Sync (Real-Time)</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div>
+              <h3 style="margin-bottom:4px">Library Cloud Storage</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0">All changes to books, shelves, notes, bookmarks, history, and goals are automatically saved to the cloud.</p>
+            </div>
+            <span class="status-pill syncing" id="settingsCloudBadge"><span class="dot"></span><span id="settingsCloudText">Connecting…</span></span>
+          </div>
+          <div style="margin-top:8px;font-size:11px;color:var(--muted)">Cloud Account ID: <code id="settingsCloudUser" style="background:var(--cream);padding:2px 6px;border-radius:6px;color:var(--teal)">—</code></div>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--line);width:100%">
+
+        <!-- Google Drive Storage -->
+        <div>
+          <div class="panel-label">Google Drive Storage (PDF & EPUB)</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+            <div>
+              <h3 style="margin-bottom:4px">Connect Your Google Drive</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0">Uploaded PDF & EPUB files are stored directly in your personal <strong>LoomiNook Library</strong> folder on Google Drive.</p>
+            </div>
+            <span class="status-pill off" id="driveConnectionBadge"><span class="dot"></span><span id="driveConnectionLabel">Not Connected</span></span>
+          </div>
+          <div class="field" style="margin-bottom:10px">
+            <label for="driveClientIdInput">Google OAuth 2.0 Client ID (Web Application)</label>
+            <input id="driveClientIdInput" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-primary btn-sm" id="connectDriveBtn">☁ Connect Google Drive</button>
+            <button class="btn btn-outline btn-sm hidden" id="disconnectDriveBtn">Disconnect Drive</button>
+            <span id="driveFolderLabel" style="font-size:11.5px;color:var(--muted)"></span>
+          </div>
+          <div class="setup-box" style="margin-top:12px">
+            <strong>Checklist Persiapan Hosting & Google Drive:</strong>
+            <ol>
+              <li>Host file <code>index.html</code> ini di <strong>Netlify, Vercel, GitHub Pages, atau Firebase Hosting</strong>.</li>
+              <li>Buka <strong>Google Cloud Console</strong> → aktifkan <strong>Google Drive API</strong> → buat <strong>OAuth Client ID (Web application)</strong>.</li>
+              <li>Tambahkan domain hosting Anda (misalnya <code>https://loominook.vercel.app</code>) di bagian <em>Authorized JavaScript origins</em>.</li>
+              <li>Tempelkan <em>Client ID</em> di kolom atas lalu klik <strong>Connect Google Drive</strong>. Semua PDF/EPUB baru akan otomatis tersimpan di folder <code>LoomiNook Library</code> Google Drive Anda.</li>
+            </ol>
+          </div>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--line);width:100%">
+
+        <!-- Personalization -->
+        <div>
+          <div class="panel-label">Personalization</div>
+          <h3>Library Owner Name</h3>
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <input id="ownerNameInput" class="input-sm" placeholder="Your name..." />
+            <button class="btn btn-primary btn-sm" id="saveOwnerBtn">Save Name</button>
+          </div>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--line);width:100%">
+
+        <!-- Backup & Restore -->
+        <div>
+          <div class="panel-label">Backup & Restore</div>
+          <h3>Export or Import Library Metadata (JSON)</h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Download a portable copy of your cloud metadata (books, Drive links, shelves, notes, bookmarks, and goals).</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" id="exportJsonBtn">↓ Export JSON Backup</button>
+            <label class="btn btn-soft btn-sm" style="cursor:pointer">↑ Import JSON Backup<input type="file" id="importJsonInput" accept=".json" hidden /></label>
+          </div>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--line);width:100%">
+
+        <!-- Reset -->
+        <div>
+          <div class="panel-label">Library Reset</div>
+          <h3>Reset Demo Data</h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Restore the 8 default shelves and curated sample books in your cloud account.</p>
+          <button class="btn btn-danger btn-sm" id="openResetModalBtn">Reset Demo Library</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MOBILE BOTTOM NAVIGATION -->
+<nav class="mobile-bottom-nav">
+  <button class="mobile-nav-btn active" data-page="home"><span>⌂</span>Home</button>
+  <button class="mobile-nav-btn" data-page="books"><span>▤</span>Books</button>
+  <button class="mobile-nav-btn" data-page="shelves"><span>▥</span>Shelves</button>
+  <button class="mobile-nav-btn" data-page="reader"><span>▣</span>Read</button>
+  <button class="mobile-nav-btn" id="mobileMoreBtn"><span>☰</span>More</button>
+</nav>
+
+<!-- MODAL: ADD / EDIT BOOK -->
+<div class="modal-backdrop" id="bookModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="bookModalTitle">Add New Book</h2>
+      <button class="icon-btn" id="closeBookModal">✕</button>
+    </div>
+    <form id="bookForm">
+      <input type="hidden" id="editBookId" />
+      <div class="form-grid">
+        <div class="field full" id="fileUploadField">
+          <label for="bookFileInput">Upload E-Book File (PDF or EPUB — auto-extracts metadata)</label>
+          <input id="bookFileInput" type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" />
+          <label class="checkbox-pill" style="margin-top:6px">
+            <input type="checkbox" id="bookDriveToggle" checked />
+            <span>☁ Upload file to Google Drive (<code>LoomiNook Library</code>)</span>
+          </label>
+          <div id="bookDriveStatusHint" style="font-size:11px;color:var(--muted);margin-top:2px"></div>
+        </div>
+        <div class="field full">
+          <label for="fDriveLink">Or Link Existing Google Drive PDF/EPUB (optional URL or File ID)</label>
+          <input id="fDriveLink" placeholder="https://drive.google.com/file/d/FILE_ID/view" />
+        </div>
+        <div class="field"><label for="fTitle">Book Title *</label><input id="fTitle" required placeholder="e.g. Atomic Habits" /></div>
+        <div class="field"><label for="fAuthor">Author</label><input id="fAuthor" placeholder="e.g. James Clear" /></div>
+        <div class="field"><label for="fPublisher">Publisher</label><input id="fPublisher" placeholder="Publisher name" /></div>
+        <div class="field"><label for="fYear">Publication Year</label><input id="fYear" type="number" placeholder="2024" /></div>
+        <div class="field">
+          <label for="fCategory">Category</label>
+          <select id="fCategory">
+            <option>Self Development</option>
+            <option>Parenting</option>
+            <option>Fiction & Novels</option>
+            <option>Religion & Spirituality</option>
+            <option>Education & Learning</option>
+            <option>Business & Finance</option>
+            <option>Career & Professional Development</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fStatus">Reading Status</label>
+          <select id="fStatus"><option>To Read</option><option>Reading</option><option>Completed</option></select>
+        </div>
+        <div class="field">
+          <label for="fFormat">File Format</label>
+          <select id="fFormat"><option>PDF</option><option>EPUB</option></select>
+        </div>
+        <div class="field"><label for="fTags">Tags (comma-separated)</label><input id="fTags" placeholder="habits, mindset, classic" /></div>
+        <div class="field full"><label for="fDesc">Description</label><textarea id="fDesc" rows="2" placeholder="Short synopsis or personal note..."></textarea></div>
+        <div class="field full"><label for="fCoverInput">Custom Book Cover Image (optional)</label><input id="fCoverInput" type="file" accept="image/*" /></div>
+        <div class="field full">
+          <label>Assign to Shelves (select one or multiple without duplicating file)</label>
+          <div class="checkbox-grid" id="bookShelvesCheckboxes"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="cancelBookModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveBookBtn">Save Book</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: CREATE / EDIT SHELF -->
+<div class="modal-backdrop" id="shelfModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head">
+      <h2 id="shelfModalTitle">Create New Shelf</h2>
+      <button class="icon-btn" id="closeShelfModal">✕</button>
+    </div>
+    <form id="shelfForm">
+      <input type="hidden" id="editShelfId" />
+      <div class="form-grid">
+        <div class="field full"><label for="sName">Shelf Name *</label><input id="sName" required placeholder="e.g. Cozy Mysteries" /></div>
+        <div class="field full"><label for="sDesc">Description</label><input id="sDesc" placeholder="A little home for..." /></div>
+        <div class="field">
+          <label for="sIcon">Illustrated Icon</label>
+          <select id="sIcon"><option>🌿</option><option>🏡</option><option>📖</option><option>✨</option><option>🎓</option><option>💼</option><option>🧭</option><option>♡</option><option>☕</option><option>🌸</option></select>
+        </div>
+        <div class="field">
+          <label for="sTheme">Pastel Backdrop</label>
+          <select id="sTheme">
+            <option value="#EAEFE6">Sage Mist</option>
+            <option value="#F4E6E4">Dusty Pink</option>
+            <option value="#F4EBDD">Warm Sand</option>
+            <option value="#E4EFEF">Soft Teal</option>
+            <option value="#F5E9DF">Terracotta Cream</option>
+            <option value="#EFECE4">Parchment Gold</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="cancelShelfModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Shelf</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: MANAGE BOOK SHELVES (MULTI-SHELF ASSIGNMENT) -->
+<div class="modal-backdrop" id="assignModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head">
+      <h2 id="assignModalTitle">Manage Shelves</h2>
+      <button class="icon-btn" id="closeAssignModal">✕</button>
+    </div>
+    <p id="assignModalSub" style="font-size:12px;color:var(--muted);margin:0 0 12px"></p>
+    <div class="checkbox-grid" id="assignCheckboxes" style="grid-template-columns:1fr"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="cancelAssignModal">Cancel</button>
+      <button type="button" class="btn btn-primary" id="saveAssignBtn">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PICK BOOK FOR READING ROOM -->
+<div class="modal-backdrop" id="pickBookModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <h2>Choose a Book to Read</h2>
+      <button class="icon-btn" id="closePickBook">✕</button>
+    </div>
+    <div id="pickBookList" style="display:grid;gap:8px"></div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRM ACTION (NO NATIVE confirm()) -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head">
+      <h2 id="confirmTitle">Confirm Action</h2>
+      <button class="icon-btn" id="closeConfirmModal">✕</button>
+    </div>
+    <p id="confirmMessage" style="font-size:13px;color:var(--muted);line-height:1.6;margin:0"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="cancelConfirmBtn">Cancel</button>
+      <button type="button" class="btn btn-danger" id="okConfirmBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- PDF.js, epub.js & Google Identity Services (for Google Drive Storage) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://unpkg.com/epubjs/dist/epub.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+
+  // =========================================================================
+  // HOSTING CONFIGURATION:
+  // Saat dijalankan di preview, konfigurasi cloud otomatis terisi.
+  // Saat Anda hosting sendiri (Vercel / Netlify / Firebase Hosting),
+  // tempelkan objek firebaseConfig proyek Anda pada HOSTING_FIREBASE_CONFIG.
+  // =========================================================================
+  const HOSTING_FIREBASE_CONFIG = null;
+  const appId = typeof __app_id !== 'undefined' ? __app_id : 'loominook-library';
+  const firebaseConfig = typeof __firebase_config !== 'undefined'
+    ? JSON.parse(__firebase_config)
+    : HOSTING_FIREBASE_CONFIG;
+
+  let fbApp = null;
+  let auth = null;
+  let cloudDb = null;
+  let currentUser = null;
+  let unsubscribers = [];
+
+  // Google Drive OAuth State
+  let driveAccessToken = null;
+  let driveTokenClient = null;
+  let driveFolderId = null;
+
+  // 8 Default Shelves
+  const DEFAULT_SHELVES = [
+    {id:'sh-1',name:'Self Development',desc:'Habits, mindfulness, and personal growth',icon:'🌿',theme:'#EAEFE6'},
+    {id:'sh-2',name:'Parenting',desc:'Gentle parenting, family, and childhood',icon:'🏡',theme:'#F4E6E4'},
+    {id:'sh-3',name:'Fiction & Novels',desc:'Timeless stories and imaginative worlds',icon:'📖',theme:'#F5E9DF'},
+    {id:'sh-4',name:'Religion & Spirituality',desc:'Reflections, faith, and inner peace',icon:'✨',theme:'#EFECE4'},
+    {id:'sh-5',name:'Education & Learning',desc:'Curiosity, study craft, and lifelong learning',icon:'🎓',theme:'#E4EFEF'},
+    {id:'sh-6',name:'Business & Finance',desc:'Wealth, investing, and entrepreneurship',icon:'💼',theme:'#F4EBDD'},
+    {id:'sh-7',name:'Career & Professional Development',desc:'Leadership, deep work, and mastery',icon:'🧭',theme:'#E8EDE8'},
+    {id:'sh-8',name:'Personal Favorites',desc:'Treasured reads to revisit anytime',icon:'♡',theme:'#F6E8E6'}
+  ];
+
+  // Curated Demo Books across all 8 shelves
+  const now = Date.now();
+  const DEFAULT_BOOKS = [
+    {id:'b1',title:'Atomic Habits',author:'James Clear',publisher:'Avery',category:'Self Development',year:'2018',description:'Tiny changes, remarkable results.',format:'PDF',status:'Completed',progress:100,page:320,totalPages:320,favorite:true,color:'#214F51',shelves:['Self Development','Personal Favorites'],tags:['habits','productivity'],addedAt:now-86400000*14,lastOpened:now-3600000*5},
+    {id:'b2',title:'The Whole-Brain Child',author:'Daniel J. Siegel',publisher:'Delacorte Press',category:'Parenting',year:'2011',description:'12 revolutionary strategies to nurture your child’s developing mind.',format:'EPUB',status:'Reading',progress:42,page:84,totalPages:200,favorite:false,color:'#D9A5A0',shelves:['Parenting','Education & Learning'],tags:['family','mindful'],addedAt:now-86400000*11,lastOpened:now-3600000*2},
+    {id:'b3',title:'Little Women',author:'Louisa May Alcott',publisher:'Roberts Brothers',category:'Fiction & Novels',year:'1868',description:'The heartwarming story of the four March sisters.',format:'PDF',status:'Reading',progress:28,page:56,totalPages:200,favorite:true,color:'#C77D58',shelves:['Fiction & Novels','Personal Favorites'],tags:['classic','warmth'],addedAt:now-86400000*9,lastOpened:now-1800000},
+    {id:'b4',title:'The Psychology of Money',author:'Morgan Housel',publisher:'Harriman House',category:'Business & Finance',year:'2020',description:'Timeless lessons on wealth, greed, and happiness.',format:'EPUB',status:'Reading',progress:64,page:128,totalPages:200,favorite:true,color:'#C5A66A',shelves:['Business & Finance','Personal Favorites'],tags:['finance','wisdom'],addedAt:now-86400000*7,lastOpened:now-7200000},
+    {id:'b5',title:'Deep Work',author:'Cal Newport',publisher:'Grand Central',category:'Career & Professional Development',year:'2016',description:'Rules for focused success in a distracted world.',format:'PDF',status:'To Read',progress:0,page:1,totalPages:240,favorite:false,color:'#71573F',shelves:['Career & Professional Development','Self Development'],tags:['focus','career'],addedAt:now-86400000*5,lastOpened:0},
+    {id:'b6',title:'The Power of Stillness',author:'A. Rahman',publisher:'Sanctuary Press',category:'Religion & Spirituality',year:'2022',description:'Quiet reflections on gratitude, faith, and daily serenity.',format:'EPUB',status:'Completed',progress:100,page:180,totalPages:180,favorite:true,color:'#8D9B83',shelves:['Religion & Spirituality','Personal Favorites'],tags:['spirituality','calm'],addedAt:now-86400000*4,lastOpened:now-86400000*2},
+    {id:'b7',title:'Make It Stick',author:'Peter C. Brown',publisher:'Belknap Press',category:'Education & Learning',year:'2014',description:'The science of successful learning and memory.',format:'PDF',status:'To Read',progress:0,page:1,totalPages:210,favorite:false,color:'#35696B',shelves:['Education & Learning'],tags:['learning','science'],addedAt:now-86400000*2,lastOpened:0},
+    {id:'b8',title:'The Secret Garden',author:'Frances Hodgson Burnett',publisher:'Stokes',category:'Fiction & Novels',year:'1911',description:'A hidden walled garden brings healing and wonder.',format:'EPUB',status:'To Read',progress:0,page:1,totalPages:190,favorite:false,color:'#6D8364',shelves:['Fiction & Novels'],tags:['garden','classic'],addedAt:now-86400000,lastOpened:0}
+  ];
+
+  // Rich sample chapters for immediate flip-book reading & search
+  const SAMPLE_PAGES = [
+    {title:'Chapter I · The Cozy Threshold',text:'Every personal library begins with a single quiet shelf. In the warm glow of an afternoon lamp, pages turn softly like autumn leaves, inviting the reader to step away from the rush of the world and dwell inside a story.'},
+    {title:'Chapter II · Small Habits, Deep Roots',text:'Remarkable transformations rarely happen overnight. They grow from small, consistent choices repeated with patience—ten pages before sunrise, a thoughtful note in the margin, and the curiosity to ask better questions.'},
+    {title:'Chapter III · The Art of Attention',text:'True focus is a sanctuary. When we close unnecessary tabs and open a book with undivided presence, complex ideas begin to connect like constellations across a clear evening sky.'},
+    {title:'Chapter IV · Wisdom & Wealth',text:'The highest dividend of wisdom is freedom—the ability to spend your time with people you love, on work that matters, without being hurried by comparison or noise.'},
+    {title:'Chapter V · The Hidden Garden',text:'Behind the ivy-covered stone wall lay a forgotten garden waiting for sunlight and gentle care. What appears dormant in winter is often gathering strength beneath the soil.'},
+    {title:'Chapter VI · Letters & Reflections',text:'Keeping a reading journal turns solitary reading into a lifelong conversation with great minds. A single underlined sentence can illuminate a decision years later.'}
+  ];
+
+  const DEFAULT_NOTES = [
+    {id:'n1',bookId:'b4',bookTitle:'The Psychology of Money',page:128,quote:'Controlling your time is the highest dividend money pays.',text:'A wonderful reminder to design my schedule around meaningful work and family.',date:now-86400000*2},
+    {id:'n2',bookId:'b3',bookTitle:'Little Women',page:56,quote:'Their home was modest, but it was filled with warmth, laughter, and affection.',text:'Love the cozy family atmosphere in this chapter.',date:now-3600000*6}
+  ];
+
+  const DEFAULT_BOOKMARKS = [
+    {id:'bm1',bookId:'b3',bookTitle:'Little Women',page:56,totalPages:200,label:'Cozy winter afternoon chapter',date:now-1800000},
+    {id:'bm2',bookId:'b4',bookTitle:'The Psychology of Money',page:128,totalPages:200,label:'Freedom & time dividend',date:now-7200000}
+  ];
+
+  // State (in-memory, synced in real time with Cloud)
+  let shelves = [...DEFAULT_SHELVES];
+  let books = [...DEFAULT_BOOKS];
+  let notes = [...DEFAULT_NOTES];
+  let bookmarks = [...DEFAULT_BOOKMARKS];
+  let history = [
+    {bookId:'b3',page:56,date:now-1800000},
+    {bookId:'b2',page:84,date:now-3600000*2},
+    {bookId:'b4',page:128,date:now-7200000}
+  ];
+  let settings = {ownerName:'Reader', annualGoal:20, driveClientId:'', driveFolderId:''};
+
+  let viewMode = 'grid';
+  let statusFilter = 'All';
+  let activeShelfId = null;
+  let activeBookId = 'b3';
+  let currentPage = 56;
+  let singlePage = false;
+  let paperMode = 'Sepia';
+  let zoom = 100;
+  let historyTab = 'all';
+  let activeSearchHighlight = '';
+  let pdfDoc = null;
+  let epubBook = null;
+  let epubRendition = null;
+  let docIndex = [];
+  let db = null; // IndexedDB binary cache for PDF/EPUB blobs & cover images
+  let confirmCallback = null;
+  let assignMode = null;
+
+  // Utilities
+  const esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const toast = msg => {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => el.classList.remove('show'), 3000);
+  };
+  const hi = (text, q) => {
+    const safe = esc(text);
+    if(!q) return safe;
+    const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'gi');
+    return safe.replace(re,'<mark>$1</mark>');
+  };
+  const coverStyle = b => b.coverUrl
+    ? `background-image:url('${b.coverUrl}')`
+    : `background:linear-gradient(145deg, ${b.color || '#214F51'}, ${b.color || '#214F51'}dd)`;
+
+  const coverHTML = (b, sm=false) => `
+    <div class="book-cover-3d ${sm?'sm':''}" style="${coverStyle(b)}" data-open-book="${esc(b.id)}">
+      ${!sm ? `<span class="format-badge">${esc(b.format || 'PDF')}${b.driveFileId ? ' · ☁' : ''}</span>` : ''}
+      ${!sm ? `<button type="button" class="fav-dot" data-toggle-fav="${esc(b.id)}" title="Favorite">${b.favorite ? '♥' : '♡'}</button>` : ''}
+      ${b.coverUrl ? '' : `<div class="cover-title">${esc(b.title)}</div><div class="cover-author">${esc(b.author || '')}</div>`}
+    </div>
+  `;
+
+  function setCloudStatus(state, label){
+    const pill = $('#cloudStatusPill');
+    const sBadge = $('#settingsCloudBadge');
+    [pill, sBadge].forEach(el => {
+      if(!el) return;
+      el.classList.remove('ok','syncing','off');
+      el.classList.add(state);
+    });
+    if($('#cloudStatusText')) $('#cloudStatusText').textContent = label;
+    if($('#settingsCloudText')) $('#settingsCloudText').textContent = label;
+  }
+
+  function updateDriveUI(){
+    const connected = !!driveAccessToken;
+    const topBtn = $('#driveStatusBtn');
+    const setBadge = $('#driveConnectionBadge');
+    [topBtn, setBadge].forEach(el => {
+      if(!el) return;
+      el.classList.remove('ok','off');
+      el.classList.add(connected ? 'ok' : 'off');
+    });
+    $('#driveStatusText').textContent = connected ? 'Drive Connected' : 'Connect Drive';
+    $('#driveConnectionLabel').textContent = connected ? 'Connected' : 'Not Connected';
+    $('#disconnectDriveBtn').classList.toggle('hidden', !connected);
+    $('#connectDriveBtn').textContent = connected ? '↻ Reconnect Google Drive' : '☁ Connect Google Drive';
+    $('#driveFolderLabel').textContent = connected && driveFolderId ? 'Folder: LoomiNook Library ✓' : '';
+
+    const hint = $('#bookDriveStatusHint');
+    if(hint){
+      hint.innerHTML = connected
+        ? `<span style="color:#4E7A56;font-weight:600">✓ Google Drive connected — file will be uploaded directly to your Drive.</span>`
+        : `Google Drive is not connected yet. Connect in <strong>Settings</strong> to upload PDFs to Drive (files are still cached locally).`;
+    }
+  }
+
+  // ================= CLOUD STORAGE HELPERS (FIRESTORE) =================
+  const userCol = name => collection(cloudDb, 'artifacts', appId, 'users', currentUser.uid, name);
+  const userDoc = (name, id) => doc(cloudDb, 'artifacts', appId, 'users', currentUser.uid, name, id);
+  const cleanBookForCloud = b => {
+    const {fileBlob, coverBlob, coverUrl, ...rest} = b;
+    return rest;
+  };
+
+  async function saveBookCloud(book){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await setDoc(userDoc('books', book.id), cleanBookForCloud(book));
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){
+      console.error('saveBookCloud error:', e);
+      setCloudStatus('off', 'Sync Error');
+    }
+  }
+
+  async function deleteBookCloud(bookId){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await deleteDoc(userDoc('books', bookId));
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){
+      console.error('deleteBookCloud error:', e);
+      setCloudStatus('off', 'Sync Error');
+    }
+  }
+
+  async function saveShelfCloud(shelf){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await setDoc(userDoc('shelves', shelf.id), shelf);
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){
+      console.error('saveShelfCloud error:', e);
+      setCloudStatus('off', 'Sync Error');
+    }
+  }
+
+  async function deleteShelfCloud(shelfId){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await deleteDoc(userDoc('shelves', shelfId));
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){
+      console.error('deleteShelfCloud error:', e);
+      setCloudStatus('off', 'Sync Error');
+    }
+  }
+
+  async function saveNoteCloud(note){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await setDoc(userDoc('notes', note.id), note);
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){ console.error(e); setCloudStatus('off', 'Sync Error'); }
+  }
+
+  async function deleteNoteCloud(noteId){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await deleteDoc(userDoc('notes', noteId));
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){ console.error(e); setCloudStatus('off', 'Sync Error'); }
+  }
+
+  async function saveBookmarkCloud(bm){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await setDoc(userDoc('bookmarks', bm.id), bm);
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){ console.error(e); setCloudStatus('off', 'Sync Error'); }
+  }
+
+  async function deleteBookmarkCloud(bmId){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await deleteDoc(userDoc('bookmarks', bmId));
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){ console.error(e); setCloudStatus('off', 'Sync Error'); }
+  }
+
+  async function saveProfileCloud(){
+    if(!cloudDb || !currentUser) return;
+    setCloudStatus('syncing', 'Saving…');
+    try{
+      await setDoc(userDoc('profile', 'main'), {
+        settings,
+        history: history.slice(0, 30),
+        activeBookId,
+        seeded: true,
+        updatedAt: Date.now()
+      }, { merge: true });
+      setCloudStatus('ok', 'Cloud Synced');
+    }catch(e){
+      console.error('saveProfileCloud error:', e);
+      setCloudStatus('off', 'Sync Error');
+    }
+  }
+
+  async function seedCloudDemoData(){
+    if(!cloudDb || !currentUser) return;
+    const batch = writeBatch(cloudDb);
+    DEFAULT_SHELVES.forEach(s => batch.set(userDoc('shelves', s.id), s));
+    DEFAULT_BOOKS.forEach(b => batch.set(userDoc('books', b.id), cleanBookForCloud(b)));
+    DEFAULT_NOTES.forEach(n => batch.set(userDoc('notes', n.id), n));
+    DEFAULT_BOOKMARKS.forEach(bm => batch.set(userDoc('bookmarks', bm.id), bm));
+    batch.set(userDoc('profile', 'main'), {
+      settings: {ownerName:'Reader', annualGoal:20, driveClientId: settings.driveClientId || '', driveFolderId: settings.driveFolderId || ''},
+      history: [{bookId:'b3',page:56,date:Date.now()}],
+      activeBookId: 'b3',
+      seeded: true,
+      updatedAt: Date.now()
+    });
+    await batch.commit();
+  }
+
+  async function clearCloudCollections(){
+    if(!cloudDb || !currentUser) return;
+    const colNames = ['books', 'shelves', 'notes', 'bookmarks'];
+    for(const name of colNames){
+      const snap = await getDocs(userCol(name));
+      const batch = writeBatch(cloudDb);
+      snap.forEach(d => batch.delete(d.ref));
+      await batch.commit();
+    }
+  }
+
+  function startCloudListeners(){
+    unsubscribers.forEach(u => u());
+    unsubscribers = [];
+    if(!cloudDb || !currentUser) return;
+
+    const onErr = err => {
+      console.error('Cloud listener error:', err);
+      setCloudStatus('off', 'Cloud Error');
+    };
+
+    unsubscribers.push(onSnapshot(userCol('shelves'), snap => {
+      const list = [];
+      snap.forEach(d => list.push({id:d.id, ...d.data()}));
+      if(list.length) shelves = list.sort((a,b) => a.id.localeCompare(b.id));
+      setCloudStatus('ok', 'Cloud Synced');
+      renderAll();
+    }, onErr));
+
+    unsubscribers.push(onSnapshot(userCol('books'), async snap => {
+      const cachedFiles = await dbGetAll();
+      const fMap = new Map(cachedFiles.map(x => [x.id, x]));
+      const list = [];
+      snap.forEach(d => {
+        const data = {id:d.id, ...d.data()};
+        const cached = fMap.get(data.id);
+        if(cached?.coverBlob && !data.coverUrl) data.coverUrl = URL.createObjectURL(cached.coverBlob);
+        if(!Array.isArray(data.shelves)) data.shelves = [shelves[0]?.name || 'Self Development'];
+        list.push(data);
+      });
+      books = list;
+      if(!books.some(b => b.id === activeBookId) && books.length) activeBookId = books[0].id;
+      setCloudStatus('ok', 'Cloud Synced');
+      renderAll();
+    }, onErr));
+
+    unsubscribers.push(onSnapshot(userCol('notes'), snap => {
+      const list = [];
+      snap.forEach(d => list.push({id:d.id, ...d.data()}));
+      notes = list;
+      renderNotes();
+    }, onErr));
+
+    unsubscribers.push(onSnapshot(userCol('bookmarks'), snap => {
+      const list = [];
+      snap.forEach(d => list.push({id:d.id, ...d.data()}));
+      bookmarks = list;
+      renderReaderBookmarks();
+      renderHistory();
+    }, onErr));
+
+    unsubscribers.push(onSnapshot(userDoc('profile', 'main'), snap => {
+      if(!snap.exists()) return;
+      const data = snap.data();
+      if(data.settings){
+        settings = {...settings, ...data.settings};
+        driveFolderId = settings.driveFolderId || driveFolderId;
+        if($('#driveClientIdInput') && !$('#driveClientIdInput').matches(':focus')){
+          $('#driveClientIdInput').value = settings.driveClientId || '';
+        }
+        if($('#ownerNameInput') && !$('#ownerNameInput').matches(':focus')){
+          $('#ownerNameInput').value = settings.ownerName || 'Reader';
+        }
+      }
+      if(Array.isArray(data.history)) history = data.history;
+      if(data.activeBookId) activeBookId = data.activeBookId;
+      updateDriveUI();
+      renderAll();
+    }, onErr));
+  }
+
+  // ================= GOOGLE DRIVE API v3 INTEGRATION =================
+  function extractDriveFileId(input=''){
+    const s = input.trim();
+    if(!s) return '';
+    const m1 = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+    if(m1) return m1[1];
+    const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    if(m2) return m2[1];
+    if(/^[a-zA-Z0-9_-]{15,}$/.test(s)) return s;
+    return '';
+  }
+
+  async function ensureDriveFolder(){
+    if(!driveAccessToken) return null;
+    if(driveFolderId){
+      const check = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFolderId}?fields=id,trashed`, {
+        headers: { Authorization: `Bearer ${driveAccessToken}` }
+      });
+      if(check.ok){
+        const meta = await check.json();
+        if(!meta.trashed) return driveFolderId;
+      }
+    }
+    const q = encodeURIComponent("name='LoomiNook Library' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+      headers: { Authorization: `Bearer ${driveAccessToken}` }
+    });
+    if(searchRes.ok){
+      const data = await searchRes.json();
+      if(data.files && data.files.length){
+        driveFolderId = data.files[0].id;
+        settings.driveFolderId = driveFolderId;
+        await saveProfileCloud();
+        return driveFolderId;
+      }
+    }
+    const createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${driveAccessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        name: 'LoomiNook Library',
+        mimeType: 'application/vnd.google-apps.folder'
+      })
+    });
+    if(createRes.ok){
+      const created = await createRes.json();
+      driveFolderId = created.id;
+      settings.driveFolderId = driveFolderId;
+      await saveProfileCloud();
+      return driveFolderId;
+    }
+    return null;
+  }
+
+  function connectGoogleDrive(){
+    const clientId = ($('#driveClientIdInput')?.value || settings.driveClientId || '').trim();
+    if(!clientId){
+      go('settings');
+      toast('Masukkan Google OAuth Client ID Anda di Settings terlebih dahulu.');
+      $('#driveClientIdInput')?.focus();
+      return;
+    }
+    if(!window.google?.accounts?.oauth2){
+      toast('Google Identity Services belum termuat. Periksa koneksi internet Anda.');
+      return;
+    }
+    settings.driveClientId = clientId;
+    saveProfileCloud();
+
+    driveTokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/drive.file',
+      callback: async resp => {
+        if(resp.error){
+          console.error('Drive OAuth error:', resp);
+          toast('Gagal menghubungkan Google Drive.');
+          return;
+        }
+        driveAccessToken = resp.access_token;
+        toast('Google Drive terhubung! Menyiapkan folder LoomiNook Library…');
+        await ensureDriveFolder();
+        updateDriveUI();
+        toast('Google Drive siap untuk menyimpan & membuka PDF/EPUB.');
+      }
+    });
+    driveTokenClient.requestAccessToken({ prompt: '' });
+  }
+
+  async function uploadFileToDrive(file, title){
+    if(!driveAccessToken) return null;
+    const folderId = await ensureDriveFolder();
+    const metadata = {
+      name: file.name || `${title}.pdf`,
+      mimeType: file.type || (file.name.toLowerCase().endsWith('.epub') ? 'application/epub+zip' : 'application/pdf')
+    };
+    if(folderId) metadata.parents = [folderId];
+
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+    form.append('file', file);
+
+    const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driveAccessToken}` },
+      body: form
+    });
+    if(!res.ok) throw new Error('Google Drive upload failed');
+    return await res.json();
+  }
+
+  async function downloadFileFromDrive(fileId){
+    if(!driveAccessToken || !fileId) return null;
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
+      headers: { Authorization: `Bearer ${driveAccessToken}` }
+    });
+    if(!res.ok) throw new Error('Google Drive download failed');
+    return await res.blob();
+  }
+
+  async function deleteFileFromDrive(fileId){
+    if(!driveAccessToken || !fileId) return;
+    try{
+      await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${driveAccessToken}` }
+      });
+    }catch(e){ console.warn('Drive delete skipped:', e); }
+  }
+
+  // ================= INDEXEDDB BINARY CACHE =================
+  function openDB(){
+    return new Promise((res,rej)=>{
+      const req = indexedDB.open('LoomiNookDB',1);
+      req.onupgradeneeded = () => {
+        if(!req.result.objectStoreNames.contains('files')) req.result.createObjectStore('files',{keyPath:'id'});
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  const dbPut = rec => new Promise((res,rej)=>{
+    if(!db) return res();
+    const tx = db.transaction('files','readwrite');
+    tx.objectStore('files').put(rec);
+    tx.oncomplete = res;
+    tx.onerror = () => rej(tx.error);
+  });
+  const dbGet = id => new Promise((res)=>{
+    if(!db) return res(null);
+    const tx = db.transaction('files','readonly');
+    const r = tx.objectStore('files').get(id);
+    r.onsuccess = () => res(r.result || null);
+    r.onerror = () => res(null);
+  });
+  const dbGetAll = () => new Promise((res)=>{
+    if(!db) return res([]);
+    const tx = db.transaction('files','readonly');
+    const r = tx.objectStore('files').getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => res([]);
+  });
+  const dbDelete = id => new Promise((res)=>{
+    if(!db) return res();
+    const tx = db.transaction('files','readwrite');
+    tx.objectStore('files').delete(id);
+    tx.oncomplete = res;
+    tx.onerror = res;
+  });
+  const dbClear = () => new Promise(res=>{
+    if(!db) return res();
+    const tx = db.transaction('files','readwrite');
+    tx.objectStore('files').clear();
+    tx.oncomplete = res;
+    tx.onerror = res;
+  });
+
+  // ================= INITIALIZE CLOUD AUTH + DB =================
+  async function init(){
+    try{ db = await openDB(); }catch(e){ console.warn('IndexedDB cache unavailable', e); }
+    updateDriveUI();
+    renderAll();
+
+    if(!firebaseConfig){
+      setCloudStatus('off', 'Local Preview');
+      if($('#settingsCloudUser')) $('#settingsCloudUser').textContent = 'Set HOSTING_FIREBASE_CONFIG for external hosting';
+      return;
+    }
+
+    try{
+      setCloudStatus('syncing', 'Connecting Cloud…');
+      fbApp = initializeApp(firebaseConfig);
+      auth = getAuth(fbApp);
+      cloudDb = getFirestore(fbApp);
+
+      // RULE 3: Authenticate FIRST before any Firestore query
+      if(typeof __initial_auth_token !== 'undefined' && __initial_auth_token){
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+      currentUser = auth.currentUser;
+      if(!currentUser){
+        setCloudStatus('off', 'Auth Required');
+        return;
+      }
+
+      if($('#settingsCloudUser')) $('#settingsCloudUser').textContent = currentUser.uid;
+
+      // Seed demo library once for new cloud accounts
+      const profSnap = await getDoc(userDoc('profile', 'main'));
+      if(!profSnap.exists()){
+        await seedCloudDemoData();
+      }
+      startCloudListeners();
+    }catch(err){
+      console.error('Cloud init error:', err);
+      setCloudStatus('off', 'Cloud Offline');
+    }
+  }
+
+  // Navigation
+  function go(page){
+    $$('.page').forEach(p => p.classList.toggle('active', p.id === `page-${page}`));
+    $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+    $$('.mobile-nav-btn[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+    $('#sidebar').classList.remove('open');
+
+    const titles = {
+      home:[`Welcome to Your Little Library, ${settings.ownerName}.`,'A Little Space for All Your Books.'],
+      books:['My Books','Your complete personal e-book catalog.'],
+      shelves:['My Shelves','Dimensional 3D wooden bookshelves for every collection.'],
+      reader:['Reading Room','Cozy Flip Book reader for PDF, EPUB, and sample editions.'],
+      favorites:['Favorites','The stories you love most.'],
+      notes:['Reading Notes','Highlights, quotes, and personal reflections.'],
+      history:['Reading History','Recently opened books and saved page bookmarks.'],
+      insights:['Reading Insights','Your reading milestones and yearly rhythm.'],
+      settings:['Settings & Cloud Hosting','Manage Cloud Sync, Google Drive PDF storage, and hosting.']
+    };
+    $('#pageTitle').textContent = titles[page][0];
+    $('#pageSubtitle').textContent = titles[page][1];
+
+    if(page === 'shelves'){ activeShelfId = null; renderShelvesPage(); }
+    if(page === 'books') renderCatalog();
+    if(page === 'reader') loadReader();
+    if(page === 'favorites') renderFavorites();
+    if(page === 'notes') renderNotes();
+    if(page === 'history') renderHistory();
+    if(page === 'insights') renderInsights();
+    if(page === 'settings'){
+      $('#ownerNameInput').value = settings.ownerName;
+      $('#driveClientIdInput').value = settings.driveClientId || '';
+      updateDriveUI();
+    }
+  }
+
+  // ================= 3D BOOKSHELF RENDERER =================
+  function plantSVG(idx){
+    const variants = [
+      `<svg width="34" height="44" viewBox="0 0 34 44" fill="none"><rect x="9" y="28" width="16" height="16" rx="4" fill="#C77D58"/><path d="M17 28C17 16 7 10 4 15C2 21 10 28 17 28Z" fill="#8D9B83"/><path d="M17 28C17 14 27 8 30 14C32 20 24 28 17 28Z" fill="#627358"/><path d="M17 28C15 16 15 6 18 4C21 7 20 18 17 28Z" fill="#A4B497"/></svg>`,
+      `<svg width="32" height="40" viewBox="0 0 32 40" fill="none"><path d="M8 26H24L22 40H10L8 26Z" fill="#D9A5A0"/><circle cx="16" cy="18" r="7" fill="#8D9B83"/><circle cx="11" cy="21" r="5" fill="#627358"/><circle cx="21" cy="21" r="5" fill="#A4B497"/></svg>`,
+      `<svg width="30" height="42" viewBox="0 0 30 42" fill="none"><rect x="8" y="28" width="14" height="14" rx="3" fill="#C5A66A"/><path d="M15 28V10M15 20L8 14M15 17L22 12" stroke="#627358" stroke-width="2.5" stroke-linecap="round"/><circle cx="8" cy="13" r="3" fill="#D9A5A0"/><circle cx="22" cy="11" r="3" fill="#8D9B83"/><circle cx="15" cy="8" r="3" fill="#C77D58"/></svg>`
+    ];
+    return variants[idx % variants.length];
+  }
+
+  function renderShelfCardHTML(shelf, idx){
+    const shelfBooks = books.filter(b => b.shelves.includes(shelf.name));
+    const heights = [76, 88, 68, 92, 80, 72, 86];
+    const spines = shelfBooks.length
+      ? shelfBooks.slice(0, 9).map((b, i) => `
+          <div class="book-spine" style="height:${heights[i % heights.length]}px;background:${b.color || '#214F51'}" title="${esc(b.title)}">
+            <span>${esc(b.title)}</span>
+          </div>
+        `).join('')
+      : `<div style="font-size:11px;color:var(--muted);padding-bottom:14px;font-style:italic">Empty shelf — click to add books</div>`;
+
+    return `
+      <div class="shelf-3d-cabinet">
+        <div class="shelf-3d-header">
+          <div class="shelf-3d-title" data-open-shelf="${esc(shelf.id)}">
+            <div class="shelf-icon-badge" style="background:${shelf.theme}">${esc(shelf.icon)}</div>
+            <div>
+              <h3>${esc(shelf.name)}</h3>
+              <span>${esc(shelf.desc || 'Personal collection')}</span>
+            </div>
+          </div>
+          <div class="shelf-3d-actions">
+            <button type="button" data-edit-shelf="${esc(shelf.id)}" title="Edit shelf">✎</button>
+            <button type="button" data-del-shelf="${esc(shelf.id)}" title="Delete shelf">✕</button>
+          </div>
+        </div>
+
+        <div class="wooden-stage" style="background:${shelf.theme}" data-open-shelf="${esc(shelf.id)}">
+          <div class="spines-row">
+            ${spines}
+            <div class="shelf-plant-decor">${plantSVG(idx)}</div>
+          </div>
+          <div class="walnut-ledge"></div>
+        </div>
+
+        <div class="shelf-3d-footer">
+          <strong>${shelfBooks.length} ${shelfBooks.length === 1 ? 'book' : 'books'}</strong>
+          <button type="button" class="text-link" data-open-shelf="${esc(shelf.id)}" style="font-size:11.5px">Open Shelf →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindShelfCardEvents(container){
+    container.querySelectorAll('[data-open-shelf]').forEach(el => {
+      el.addEventListener('click', () => openShelfDetail(el.dataset.openShelf));
+    });
+    container.querySelectorAll('[data-edit-shelf]').forEach(el => {
+      el.addEventListener('click', e => { e.stopPropagation(); openShelfModal(el.dataset.editShelf); });
+    });
+    container.querySelectorAll('[data-del-shelf]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const sh = shelves.find(s => s.id === el.dataset.delShelf);
+        if(!sh) return;
+        askConfirm('Delete Shelf?', `Remove "${sh.name}" from My Shelves? Your books will remain safely in My Books.`, async () => {
+          shelves = shelves.filter(s => s.id !== sh.id);
+          await deleteShelfCloud(sh.id);
+          for(const b of books){
+            if(b.shelves.includes(sh.name)){
+              b.shelves = b.shelves.filter(n => n !== sh.name);
+              await saveBookCloud(b);
+            }
+          }
+          renderAll();
+          toast(`Shelf "${sh.name}" deleted.`);
+        });
+      });
+    });
+  }
+
+  // ================= RENDER HOME =================
+  function renderHome(){
+    $('#ownerAvatar').textContent = (settings.ownerName || 'R')[0].toUpperCase();
+    $('#heroGreeting').textContent = `Welcome to Your Little Library.`;
+    $('#navBookCount').textContent = books.length;
+    $('#navShelfCount').textContent = shelves.length;
+
+    const completed = books.filter(b => b.status === 'Completed').length;
+    $('#statTotal').textContent = books.length;
+    $('#statReading').textContent = books.filter(b => b.status === 'Reading').length;
+    $('#statCompleted').textContent = completed;
+    $('#statFavorites').textContent = books.filter(b => b.favorite).length;
+
+    const readingBooks = books.filter(b => b.status === 'Reading').slice(0, 3);
+    const contEl = $('#homeContinueGrid');
+    if(!readingBooks.length){
+      contEl.innerHTML = `<div class="empty-state"><b>No books currently in progress</b><span>Open any book from My Books to start your reading journey.</span></div>`;
+    } else {
+      contEl.innerHTML = readingBooks.map(b => `
+        <div class="continue-card">
+          ${coverHTML(b, true)}
+          <div class="continue-info">
+            <h3>${esc(b.title)}</h3>
+            <div class="meta">${esc(b.author)} · Page ${b.page || 1} of ${b.totalPages || 200}</div>
+            <div class="progress-bar"><i style="width:${b.progress || 0}%"></i></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+              <span style="font-size:11px;font-weight:700;color:var(--teal)">${b.progress || 0}% complete</span>
+              <button class="btn btn-primary btn-sm" data-continue-book="${esc(b.id)}">Continue Reading →</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      contEl.querySelectorAll('[data-continue-book],[data-open-book]').forEach(btn => {
+        btn.addEventListener('click', () => openInReader(btn.dataset.continueBook || btn.dataset.openBook));
+      });
+    }
+
+    const prevEl = $('#homeShelvesPreview');
+    prevEl.innerHTML = shelves.slice(0, 4).map((s, i) => renderShelfCardHTML(s, i)).join('');
+    bindShelfCardEvents(prevEl);
+
+    const recent = [...books].sort((a,b) => (b.addedAt||0) - (a.addedAt||0)).slice(0, 5);
+    renderBookCards('#homeRecentBooks', recent);
+
+    const pct = Math.min(100, Math.round((completed / settings.annualGoal) * 100));
+    $('#homeGoalTitle').textContent = `${completed} of ${settings.annualGoal} Books Completed`;
+    $('#homeGoalBar').style.width = `${pct}%`;
+    $('#homeGoalSub').textContent = `${Math.max(0, settings.annualGoal - completed)} books remaining to reach your annual goal.`;
+  }
+
+  // ================= RENDER BOOK CARDS =================
+  function closeAllKebabMenus(){
+    $$('.kebab-menu.open').forEach(m => m.classList.remove('open'));
+    $$('.kebab-btn[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded','false'));
+    $$('.menu-open').forEach(c => c.classList.remove('menu-open'));
+  }
+
+  function bookActionBarHTML(b){
+    return `
+      <div class="book-card-actions">
+        <button type="button" class="btn-read-green" data-open-book="${esc(b.id)}">📖 Read</button>
+        <div class="kebab-wrap">
+          <button type="button" class="kebab-btn" data-kebab-toggle="${esc(b.id)}" aria-expanded="false" aria-label="More actions" title="More actions">⋮</button>
+          <div class="kebab-menu" role="menu">
+            <button type="button" class="kebab-item" data-assign-book="${esc(b.id)}"><span>⇄</span> Move</button>
+            <button type="button" class="kebab-item" data-edit-book="${esc(b.id)}"><span>✎</span> Edit</button>
+            <button type="button" class="kebab-item danger" data-remove-book="${esc(b.id)}"><span>🗑</span> Remove</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBookCards(selector, list, isListView=false){
+    const el = $(selector);
+    if(!list.length){
+      el.className = '';
+      el.innerHTML = `<div class="empty-state"><b>No books found</b><span>Try adjusting your filters or add a new book to your library.</span></div>`;
+      return;
+    }
+    if(isListView){
+      el.className = 'book-list';
+      el.innerHTML = list.map(b => `
+        <div class="book-list-row">
+          ${coverHTML(b, true)}
+          <div class="book-list-info">
+            <h4>${esc(b.title)}</h4>
+            <p>${esc(b.author || 'Unknown')} · ${esc(b.category || 'Library')} · ${esc(b.format)} · ${esc(b.status)} (${b.progress || 0}%)</p>
+            <div class="shelf-tags">
+              ${b.driveFileId ? `<span class="drive-badge">☁ Google Drive</span>` : ''}
+              ${b.shelves.map(s => `<span class="pill">${esc(s)}</span>`).join('')}
+            </div>
+          </div>
+          <div style="min-width:140px">
+            ${bookActionBarHTML(b)}
+          </div>
+        </div>
+      `).join('');
+    } else {
+      el.className = 'book-grid';
+      el.innerHTML = list.map(b => `
+        <article class="book-card">
+          ${coverHTML(b)}
+          <div class="book-meta">
+            <h4 title="${esc(b.title)}">${esc(b.title)}</h4>
+            <div class="author">${esc(b.author || 'Unknown author')}</div>
+            <div class="shelf-tags">
+              ${b.driveFileId ? `<span class="drive-badge">☁ Drive</span>` : ''}
+              ${b.shelves.slice(0,2).map(s => `<span class="pill">${esc(s)}</span>`).join('')}
+              ${b.shelves.length > 2 ? `<span class="pill">+${b.shelves.length-2}</span>` : ''}
+            </div>
+            ${bookActionBarHTML(b)}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    el.querySelectorAll('[data-open-book]').forEach(btn => btn.addEventListener('click', () => openInReader(btn.dataset.openBook)));
+    el.querySelectorAll('[data-kebab-toggle]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const menu = btn.nextElementSibling;
+      const card = btn.closest('.book-card, .book-list-row');
+      const wasOpen = menu.classList.contains('open');
+      closeAllKebabMenus();
+      if(!wasOpen){
+        menu.classList.add('open');
+        btn.setAttribute('aria-expanded','true');
+        if(card) card.classList.add('menu-open');
+      }
+    }));
+    el.querySelectorAll('[data-edit-book]').forEach(btn => btn.addEventListener('click', () => {
+      closeAllKebabMenus();
+      openBookModal(btn.dataset.editBook);
+    }));
+    el.querySelectorAll('[data-assign-book]').forEach(btn => btn.addEventListener('click', () => {
+      closeAllKebabMenus();
+      openAssignBookModal(btn.dataset.assignBook);
+    }));
+    el.querySelectorAll('[data-remove-book]').forEach(btn => btn.addEventListener('click', () => {
+      closeAllKebabMenus();
+      removeBookWithConfirm(btn.dataset.removeBook);
+    }));
+    el.querySelectorAll('[data-toggle-fav]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      toggleFavorite(btn.dataset.toggleFav);
+    }));
+  }
+
+  function removeBookWithConfirm(bookId){
+    const b = books.find(x => x.id === bookId);
+    if(!b) return;
+    askConfirm(
+      'Remove Book?',
+      `Permanently remove "${b.title}" from LoomiNook? Its cloud record, bookmarks, notes, and cached file will be removed.`,
+      async () => {
+        const driveIdToDelete = b.driveFileId;
+        const relNotes = notes.filter(x => x.bookId === bookId);
+        const relBms = bookmarks.filter(x => x.bookId === bookId);
+
+        books = books.filter(x => x.id !== bookId);
+        bookmarks = bookmarks.filter(x => x.bookId !== bookId);
+        notes = notes.filter(x => x.bookId !== bookId);
+        history = history.filter(x => x.bookId !== bookId);
+        if(activeBookId === bookId) activeBookId = books[0]?.id || '';
+
+        await dbDelete(bookId);
+        await deleteBookCloud(bookId);
+        for(const n of relNotes) await deleteNoteCloud(n.id);
+        for(const bm of relBms) await deleteBookmarkCloud(bm.id);
+        await saveProfileCloud();
+        if(driveIdToDelete && driveAccessToken) await deleteFileFromDrive(driveIdToDelete);
+
+        renderAll();
+        toast(`"${b.title}" removed from library.`);
+      }
+    );
+  }
+
+  // ================= MY BOOKS CATALOG =================
+  function renderCatalog(){
+    const curShelf = $('#filterShelf').value || 'All';
+    $('#filterShelf').innerHTML = `<option value="All">All Shelves</option>` + shelves.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+    $('#filterShelf').value = curShelf;
+
+    const authors = [...new Set(books.map(b => b.author).filter(Boolean))].sort();
+    const curAuthor = $('#filterAuthor').value || 'All';
+    $('#filterAuthor').innerHTML = `<option value="All">All Authors</option>` + authors.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    $('#filterAuthor').value = curAuthor;
+
+    const q = ($('#catalogSearch').value || '').toLowerCase();
+    const sortBy = $('#sortBooks').value;
+
+    let filtered = books.filter(b => {
+      const mStatus = statusFilter === 'All' || b.status === statusFilter;
+      const mShelf = curShelf === 'All' || b.shelves.includes(curShelf);
+      const mAuthor = curAuthor === 'All' || b.author === curAuthor;
+      const hay = `${b.title} ${b.author} ${b.category||''} ${(b.tags||[]).join(' ')} ${b.shelves.join(' ')}`.toLowerCase();
+      return mStatus && mShelf && mAuthor && hay.includes(q);
+    });
+
+    if(sortBy === 'title') filtered.sort((a,b) => a.title.localeCompare(b.title));
+    else if(sortBy === 'opened') filtered.sort((a,b) => (b.lastOpened||0) - (a.lastOpened||0));
+    else filtered.sort((a,b) => (b.addedAt||0) - (a.addedAt||0));
+
+    renderBookCards('#catalogContainer', filtered, viewMode === 'list');
+  }
+
+  // ================= MY SHELVES PAGE =================
+  function renderShelvesPage(){
+    if(activeShelfId){
+      const sh = shelves.find(s => s.id === activeShelfId);
+      if(!sh){ activeShelfId = null; renderShelvesPage(); return; }
+      $('#shelvesOverview').classList.add('hidden');
+      $('#shelfDetailView').classList.remove('hidden');
+      $('#detailShelfTitle').textContent = `${sh.icon} ${sh.name}`;
+      $('#detailShelfDesc').textContent = sh.desc || 'Personal book collection';
+      const list = books.filter(b => b.shelves.includes(sh.name));
+      renderBookCards('#detailShelfBooks', list, false);
+    } else {
+      $('#shelvesOverview').classList.remove('hidden');
+      $('#shelfDetailView').classList.add('hidden');
+      const grid = $('#allShelvesGrid');
+      grid.innerHTML = shelves.map((s, i) => renderShelfCardHTML(s, i)).join('');
+      bindShelfCardEvents(grid);
+    }
+  }
+
+  function openShelfDetail(id){
+    activeShelfId = id;
+    go('shelves');
+    activeShelfId = id;
+    renderShelvesPage();
+  }
+
+  // ================= READING ROOM (FLIP BOOK + GOOGLE DRIVE FETCH) =================
+  function openInReader(bookId, pageOverride=null){
+    const b = books.find(x => x.id === bookId);
+    if(!b) return;
+    activeBookId = b.id;
+    currentPage = pageOverride || b.page || 1;
+    b.lastOpened = Date.now();
+    if(b.status === 'To Read') b.status = 'Reading';
+    history = [{bookId:b.id, page:currentPage, date:Date.now()}, ...history.filter(h => h.bookId !== b.id)].slice(0, 30);
+    saveBookCloud(b);
+    saveProfileCloud();
+    go('reader');
+  }
+
+  async function loadReader(){
+    const b = books.find(x => x.id === activeBookId) || books[0];
+    if(!b) return;
+    activeBookId = b.id;
+    currentPage = b.page || 1;
+    activeSearchHighlight = '';
+    $('#inBookSearch').value = '';
+    $('#inBookSearchHits').innerHTML = '';
+
+    $('#readerBookTitle').textContent = b.title;
+    $('#readerBookMeta').textContent = `${b.author || 'Unknown'} · ${b.shelves.join(', ') || 'Library'} · ${b.format}${b.driveFileId ? ' · ☁ Google Drive' : ''}`;
+    $('#stageBookLabel').textContent = b.title.toUpperCase();
+    $('#stageFormatLabel').textContent = `${b.format} · FLIP BOOK`;
+    $('#readerFavBtn').textContent = b.favorite ? '♥ Favorited' : '♡ Favorite';
+
+    pdfDoc = null;
+    docIndex = [];
+    if(epubRendition){ try{epubRendition.destroy()}catch(e){} epubRendition = null; }
+    epubBook = null;
+    $('#pdfStage').classList.add('hidden');
+    $('#epubStage').classList.add('hidden');
+    $('#bookSpread').classList.remove('hidden');
+
+    // 1. Check local IndexedDB cache first; if missing and stored in Google Drive, download from Drive!
+    let rec = await dbGet(b.id);
+    let fileBlob = rec?.fileBlob || null;
+
+    if(!fileBlob && b.driveFileId){
+      if(driveAccessToken){
+        try{
+          toast('Mengunduh dokumen dari Google Drive…');
+          fileBlob = await downloadFileFromDrive(b.driveFileId);
+          if(fileBlob) await dbPut({id:b.id, fileBlob, coverBlob:rec?.coverBlob || null});
+        }catch(err){
+          console.error(err);
+          toast('Gagal mengunduh dari Google Drive. Pastikan akses Drive aktif.');
+        }
+      } else {
+        toast('Dokumen tersimpan di Google Drive. Klik "Connect Drive" di kanan atas untuk membukanya.');
+      }
+    }
+
+    if(fileBlob){
+      try{
+        if(b.format === 'PDF' && window.pdfjsLib){
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          pdfDoc = await pdfjsLib.getDocument({data: await fileBlob.arrayBuffer()}).promise;
+          b.totalPages = pdfDoc.numPages;
+          currentPage = Math.min(currentPage, pdfDoc.numPages);
+          await renderPDF();
+          indexPDF();
+        } else if(b.format === 'EPUB' && window.ePub){
+          $('#bookSpread').classList.add('hidden');
+          $('#epubStage').classList.remove('hidden');
+          epubBook = ePub(fileBlob);
+          epubRendition = epubBook.renderTo('epubStage',{width:'100%',height:'100%',spread:'auto',flow:'paginated'});
+          await epubRendition.display();
+          indexEPUB();
+        } else {
+          indexSample();
+          renderSampleSpread();
+        }
+      }catch(e){
+        indexSample();
+        renderSampleSpread();
+        toast('Opened sample edition (file could not be parsed).');
+      }
+    } else {
+      indexSample();
+      renderSampleSpread();
+    }
+    renderReaderBookmarks();
+    updateReaderProgress(false);
+  }
+
+  function indexSample(){
+    docIndex = SAMPLE_PAGES.map((p,i) => ({page:i+1, title:p.title, text:`${p.title} ${p.text}`}));
+    $('#inBookSearchStatus').textContent = `Ready to search ${docIndex.length} sample chapters.`;
+  }
+
+  async function indexPDF(){
+    docIndex = [];
+    for(let n=1; n<=pdfDoc.numPages; n++){
+      $('#inBookSearchStatus').textContent = `Indexing PDF page ${n}/${pdfDoc.numPages}...`;
+      const p = await pdfDoc.getPage(n);
+      const tc = await p.getTextContent();
+      docIndex.push({page:n, title:`Page ${n}`, text:tc.items.map(x=>x.str).join(' ')});
+    }
+    $('#inBookSearchStatus').textContent = `Indexed ${docIndex.length} PDF pages.`;
+  }
+
+  async function indexEPUB(){
+    docIndex = [];
+    const items = epubBook.spine.spineItems || [];
+    let i = 1;
+    for(const sec of items){
+      try{
+        await sec.load(epubBook.load.bind(epubBook));
+        docIndex.push({page:i, href:sec.href, title:`Section ${i}`, text:sec.document?.body?.textContent || ''});
+        sec.unload();
+      }catch(e){}
+      i++;
+    }
+    $('#inBookSearchStatus').textContent = `Indexed ${docIndex.length} EPUB sections.`;
+  }
+
+  function renderSampleSpread(dir=''){
+    const b = books.find(x => x.id === activeBookId);
+    const p1 = SAMPLE_PAGES[(Math.max(1, currentPage) - 1) % SAMPLE_PAGES.length];
+    const p2 = SAMPLE_PAGES[(Math.max(1, currentPage)) % SAMPLE_PAGES.length];
+    const spread = $('#bookSpread');
+    spread.className = `book-spread ${singlePage ? 'single' : 'double'}`;
+    spread.style.zoom = zoom + '%';
+    spread.innerHTML = `
+      <article class="page-leaf">
+        <div class="leaf-kicker">${esc(b.title)}</div>
+        <h3 class="leaf-title">${hi(p1.title, activeSearchHighlight)}</h3>
+        <div class="leaf-body">${hi(p1.text, activeSearchHighlight)}</div>
+        <div class="leaf-num">${currentPage}</div>
+      </article>
+      ${singlePage ? '' : `
+      <article class="page-leaf">
+        <div class="leaf-kicker">${esc(b.author || 'LoomiNook')}</div>
+        <h3 class="leaf-title">${hi(p2.title, activeSearchHighlight)}</h3>
+        <div class="leaf-body">${hi(p2.text, activeSearchHighlight)}</div>
+        <div class="leaf-num">${currentPage + 1}</div>
+      </article>`}
+    `;
+    if(dir){
+      spread.classList.remove('flip-next','flip-prev');
+      void spread.offsetWidth;
+      spread.classList.add(dir === 'next' ? 'flip-next' : 'flip-prev');
+    }
+    updateReaderProgress(!!dir);
+  }
+
+  async function renderPDF(){
+    if(!pdfDoc) return;
+    $('#bookSpread').classList.add('hidden');
+    $('#epubStage').classList.add('hidden');
+    $('#pdfStage').classList.remove('hidden');
+    const grid = $('#pdfPages');
+    grid.style.gridTemplateColumns = singlePage ? '1fr' : '1fr 1fr';
+    grid.innerHTML = '';
+    const count = singlePage ? 1 : 2;
+    for(let i=0; i<count; i++){
+      const n = currentPage + i;
+      if(n > pdfDoc.numPages) break;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'background:#FFFEFA;display:flex;justify-content:center;overflow:auto;border-radius:6px';
+      const canvas = document.createElement('canvas');
+      wrap.appendChild(canvas);
+      grid.appendChild(wrap);
+      const page = await pdfDoc.getPage(n);
+      const base = page.getViewport({scale:1});
+      const avail = Math.max(260, (wrap.clientWidth || 380) - 10);
+      const scale = Math.min(2.2, avail / base.width) * (zoom / 100);
+      const vp = page.getViewport({scale});
+      canvas.width = vp.width * devicePixelRatio;
+      canvas.height = vp.height * devicePixelRatio;
+      canvas.style.width = vp.width + 'px';
+      canvas.style.height = vp.height + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+      await page.render({canvasContext:ctx, viewport:vp}).promise;
+    }
+    updateReaderProgress(true);
+  }
+
+  function updateReaderProgress(syncCloud=true){
+    const b = books.find(x => x.id === activeBookId);
+    if(!b) return;
+    const total = b.totalPages || 200;
+    const pct = Math.min(100, Math.round((currentPage / total) * 100));
+    b.page = currentPage;
+    b.progress = pct;
+    if(pct >= 100) b.status = 'Completed';
+    $('#pageIndicator').textContent = singlePage ? `${currentPage} / ${total}` : `${currentPage} – ${Math.min(total, currentPage + 1)} / ${total}`;
+    $('#readerProgressFill').style.width = pct + '%';
+    $('#readerProgressPct').textContent = pct + '%';
+    const h = history.find(x => x.bookId === b.id);
+    if(h){ h.page = currentPage; h.date = Date.now(); }
+    if(syncCloud){
+      saveBookCloud(b);
+      saveProfileCloud();
+    }
+  }
+
+  function turnPage(dir){
+    const b = books.find(x => x.id === activeBookId);
+    const total = b?.totalPages || 200;
+    const step = singlePage ? 1 : 2;
+    const next = Math.max(1, Math.min(total - (singlePage ? 0 : 1), currentPage + dir * step));
+    if(next === currentPage) return;
+    currentPage = next;
+    if(pdfDoc) renderPDF();
+    else if(epubRendition){ dir > 0 ? epubRendition.next() : epubRendition.prev(); updateReaderProgress(true); }
+    else renderSampleSpread(dir > 0 ? 'next' : 'prev');
+  }
+
+  function renderReaderBookmarks(){
+    const list = bookmarks.filter(x => x.bookId === activeBookId).sort((a,b) => b.date - a.date);
+    const el = $('#readerBookBookmarks');
+    if(!list.length){
+      el.innerHTML = `<span style="font-size:11px;color:var(--muted)">No bookmarks in this book yet.</span>`;
+      return;
+    }
+    el.innerHTML = list.map(bm => `
+      <div class="hit-item" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+        <button type="button" data-jump-pg="${bm.page}" style="border:0;background:none;text-align:left;padding:0;flex:1">
+          <strong>⚑ Page ${bm.page}</strong>
+          <span>${esc(bm.label || 'Saved place')}</span>
+        </button>
+        <button type="button" data-del-bm="${esc(bm.id)}" style="border:0;background:none;color:#9E4337;font-size:12px">✕</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-jump-pg]').forEach(btn => btn.addEventListener('click', () => {
+      currentPage = Number(btn.dataset.jumpPg);
+      if(pdfDoc) renderPDF(); else if(!epubRendition) renderSampleSpread('next');
+    }));
+    el.querySelectorAll('[data-del-bm]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.delBm;
+      bookmarks = bookmarks.filter(x => x.id !== id);
+      await deleteBookmarkCloud(id);
+      renderReaderBookmarks();
+      toast('Bookmark removed.');
+    }));
+  }
+
+  // ================= FAVORITES, NOTES, HISTORY, INSIGHTS =================
+  async function toggleFavorite(bookId){
+    const b = books.find(x => x.id === bookId);
+    if(!b) return;
+    b.favorite = !b.favorite;
+    if(b.favorite && !b.shelves.includes('Personal Favorites')) b.shelves.push('Personal Favorites');
+    await saveBookCloud(b);
+    renderAll();
+    toast(b.favorite ? `"${b.title}" added to Favorites.` : `Removed from Favorites.`);
+  }
+
+  function renderFavorites(){
+    renderBookCards('#favoritesGrid', books.filter(b => b.favorite), false);
+  }
+
+  function renderNotes(){
+    const sel = $('#notesBookFilter');
+    const cur = sel.value || 'All';
+    sel.innerHTML = `<option value="All">All Books</option>` + books.map(b => `<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('');
+    sel.value = cur;
+
+    const q = ($('#notesSearch').value || '').toLowerCase();
+    const list = notes.filter(n => (cur === 'All' || n.bookId === cur) && `${n.bookTitle} ${n.quote||''} ${n.text}`.toLowerCase().includes(q)).sort((a,b) => b.date - a.date);
+    const el = $('#notesList');
+    if(!list.length){
+      el.innerHTML = `<div class="empty-state"><b>Your reading journal awaits</b><span>Save quotes and reflections from the Reading Room.</span></div>`;
+      return;
+    }
+    el.innerHTML = list.map(n => `
+      <div class="journal-card">
+        <div class="journal-card-head">
+          <div>
+            <strong class="serif" style="font-size:16px;color:var(--walnut-deep)">${esc(n.bookTitle)}</strong>
+            <span class="pill" style="margin-left:6px">Page ${n.page}</span>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-soft btn-sm" data-note-jump="${esc(n.bookId)}" data-note-pg="${n.page}">Jump to Page →</button>
+            <button class="btn btn-danger btn-sm" data-del-note="${esc(n.id)}">Delete</button>
+          </div>
+        </div>
+        ${n.quote ? `<div class="quote-box">"${esc(n.quote)}"</div>` : ''}
+        <p style="margin:6px 0;font-size:13px;line-height:1.6">${esc(n.text)}</p>
+        <small style="color:var(--muted);font-size:11px">${new Date(n.date).toLocaleString()}</small>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-note-jump]').forEach(btn => btn.addEventListener('click', () => openInReader(btn.dataset.noteJump, Number(btn.dataset.notePg))));
+    el.querySelectorAll('[data-del-note]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.delNote;
+      notes = notes.filter(x => x.id !== id);
+      await deleteNoteCloud(id);
+      renderNotes();
+      toast('Note deleted.');
+    }));
+  }
+
+  function renderHistory(){
+    const el = $('#historyList');
+    let items = [];
+    if(historyTab === 'bookmarks'){
+      items = bookmarks.map(bm => ({type:'bookmark', bookId:bm.bookId, page:bm.page, label:bm.label, date:bm.date, id:bm.id}));
+    } else {
+      items = [
+        ...bookmarks.map(bm => ({type:'bookmark', bookId:bm.bookId, page:bm.page, label:bm.label, date:bm.date, id:bm.id})),
+        ...history.map(h => ({type:'history', bookId:h.bookId, page:h.page, date:h.date}))
+      ];
+    }
+    items.sort((a,b) => b.date - a.date);
+    if(!items.length){
+      el.innerHTML = `<div class="empty-state"><b>No reading activity yet</b><span>Books you open and pages you bookmark will appear here.</span></div>`;
+      return;
+    }
+    el.innerHTML = items.map(it => {
+      const b = books.find(x => x.id === it.bookId);
+      if(!b) return '';
+      const pct = Math.min(100, Math.round((it.page / (b.totalPages || 200)) * 100));
+      return `
+        <div class="continue-card">
+          ${coverHTML(b, true)}
+          <div class="continue-info">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3>${esc(b.title)}</h3>
+              <span class="pill" style="background:${it.type==='bookmark'?'#F5E7CE':'var(--cream)'}">${it.type==='bookmark' ? '⚑ Bookmarked' : '⏱ Recently Read'}</span>
+            </div>
+            <div class="meta">${esc(b.author)} · Page ${it.page} of ${b.totalPages || 200} · ${new Date(it.date).toLocaleString()}</div>
+            ${it.label ? `<div style="font-size:12px;color:var(--walnut);margin-bottom:6px">"${esc(it.label)}"</div>` : ''}
+            <div class="progress-bar"><i style="width:${pct}%"></i></div>
+          </div>
+          <button class="btn btn-primary btn-sm" data-hist-open="${esc(b.id)}" data-hist-pg="${it.page}">Continue Page ${it.page} →</button>
+        </div>
+      `;
+    }).join('');
+    el.querySelectorAll('[data-hist-open]').forEach(btn => btn.addEventListener('click', () => openInReader(btn.dataset.histOpen, Number(btn.dataset.histPg))));
+  }
+
+  function renderInsights(){
+    const completed = books.filter(b => b.status === 'Completed').length;
+    const totalPagesRead = books.reduce((sum, b) => sum + (b.page || 0), 0);
+    const shelfCounts = shelves.map(s => ({name:s.name, c:books.filter(b => b.shelves.includes(s.name)).length})).sort((a,b) => b.c - a.c);
+    $('#insCompleted').textContent = completed;
+    $('#insPages').textContent = totalPagesRead.toLocaleString();
+    $('#insTopShelf').textContent = shelfCounts[0]?.name || '—';
+
+    const goal = settings.annualGoal || 20;
+    const pct = Math.min(100, Math.round((completed / goal) * 100));
+    $('#goalInput').value = goal;
+    $('#insGoalText').textContent = `${completed} of ${goal} books`;
+    $('#insGoalPct').textContent = `${pct}%`;
+    $('#insGoalBar').style.width = `${pct}%`;
+    $('#insGoalRem').textContent = `${Math.max(0, goal - completed)} books remaining to reach your ${goal}-book goal.`;
+
+    const months = [['Jan',42],['Feb',64],['Mar',55],['Apr',82],['May',68],['Jun',92],['Jul',74],['Aug',58]];
+    $('#monthlyChart').innerHTML = months.map(([m,v]) => `
+      <div class="bar-col">
+        <div class="bar-fill" style="height:${v}%"></div>
+        <small>${m}</small>
+      </div>
+    `).join('');
+  }
+
+  function renderAll(){
+    renderHome();
+    renderCatalog();
+    renderShelvesPage();
+    renderFavorites();
+    renderNotes();
+    renderHistory();
+    renderInsights();
+  }
+
+  // ================= MODALS (BOOK, SHELF, ASSIGN, CONFIRM) =================
+  function openBookModal(editId=null){
+    const b = editId ? books.find(x => x.id === editId) : null;
+    $('#bookModalTitle').textContent = b ? 'Edit Book Metadata' : 'Add New Book';
+    $('#editBookId').value = b ? b.id : '';
+    $('#fileUploadField').classList.toggle('hidden', !!b);
+    $('#bookFileInput').value = '';
+    $('#fCoverInput').value = '';
+    $('#fDriveLink').value = b?.driveFileId ? `https://drive.google.com/file/d/${b.driveFileId}/view` : '';
+    $('#fTitle').value = b?.title || '';
+    $('#fAuthor').value = b?.author || '';
+    $('#fPublisher').value = b?.publisher || '';
+    $('#fYear').value = b?.year || '';
+    $('#fCategory').value = b?.category || 'Self Development';
+    $('#fStatus').value = b?.status || 'To Read';
+    $('#fFormat').value = b?.format || 'PDF';
+    $('#fTags').value = (b?.tags || []).join(', ');
+    $('#fDesc').value = b?.description || '';
+    updateDriveUI();
+
+    const assigned = b ? b.shelves : [shelves[0]?.name];
+    $('#bookShelvesCheckboxes').innerHTML = shelves.map(s => `
+      <label class="checkbox-pill">
+        <input type="checkbox" value="${esc(s.name)}" ${assigned.includes(s.name) ? 'checked' : ''} />
+        <span>${esc(s.icon)} ${esc(s.name)}</span>
+      </label>
+    `).join('');
+    $('#bookModal').classList.add('show');
+  }
+
+  function openShelfModal(editId=null){
+    const sh = editId ? shelves.find(x => x.id === editId) : null;
+    $('#shelfModalTitle').textContent = sh ? 'Edit Shelf' : 'Create New Shelf';
+    $('#editShelfId').value = sh ? sh.id : '';
+    $('#sName').value = sh?.name || '';
+    $('#sDesc').value = sh?.desc || '';
+    $('#sIcon').value = sh?.icon || '🌿';
+    $('#sTheme').value = sh?.theme || '#EAEFE6';
+    $('#shelfModal').classList.add('show');
+  }
+
+  function openAssignBookModal(bookId){
+    const b = books.find(x => x.id === bookId);
+    if(!b) return;
+    assignMode = {type:'book', bookId};
+    $('#assignModalTitle').textContent = 'Move to Shelves';
+    $('#assignModalSub').textContent = `Choose one or more shelves for "${b.title}":`;
+    $('#assignCheckboxes').innerHTML = shelves.map(s => `
+      <label class="checkbox-pill">
+        <input type="checkbox" value="${esc(s.name)}" ${b.shelves.includes(s.name) ? 'checked' : ''} />
+        <span>${esc(s.icon)} ${esc(s.name)}</span>
+      </label>
+    `).join('');
+    $('#assignModal').classList.add('show');
+  }
+
+  function openAssignShelfModal(shelfId){
+    const sh = shelves.find(x => x.id === shelfId);
+    if(!sh) return;
+    assignMode = {type:'shelf', shelfId};
+    $('#assignModalTitle').textContent = `Books in ${sh.name}`;
+    $('#assignModalSub').textContent = 'Select which books belong on this shelf:';
+    $('#assignCheckboxes').innerHTML = books.map(b => `
+      <label class="checkbox-pill">
+        <input type="checkbox" value="${esc(b.id)}" ${b.shelves.includes(sh.name) ? 'checked' : ''} />
+        <span>${esc(b.title)} <small style="color:var(--muted)">(${esc(b.author)})</small></span>
+      </label>
+    `).join('');
+    $('#assignModal').classList.add('show');
+  }
+
+  function askConfirm(title, message, onOk){
+    $('#confirmTitle').textContent = title;
+    $('#confirmMessage').textContent = message;
+    confirmCallback = onOk;
+    $('#confirmModal').classList.add('show');
+  }
+
+  // ================= EVENT BINDINGS =================
+  function bindEvents(){
+    $$('.nav-btn[data-page], .mobile-nav-btn[data-page], [data-go]').forEach(btn => {
+      btn.addEventListener('click', () => go(btn.dataset.page || btn.dataset.go));
+    });
+    $('#mobileMoreBtn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+
+    // Topbar Cloud & Google Drive buttons
+    $('#cloudStatusPill').addEventListener('click', () => go('settings'));
+    $('#driveStatusBtn').addEventListener('click', () => {
+      if(driveAccessToken) go('settings');
+      else connectGoogleDrive();
+    });
+    $('#connectDriveBtn').addEventListener('click', connectGoogleDrive);
+    $('#disconnectDriveBtn').addEventListener('click', () => {
+      driveAccessToken = null;
+      updateDriveUI();
+      toast('Google Drive disconnected.');
+    });
+
+    // Stat cards filter shortcut
+    $$('[data-stat-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        statusFilter = btn.dataset.statFilter;
+        $$('#statusFilterChips .chip').forEach(c => c.classList.toggle('active', c.dataset.status === statusFilter));
+        go('books');
+      });
+    });
+
+    // Global search in Home Hero
+    $('#homeGlobalSearch').addEventListener('keydown', e => {
+      if(e.key === 'Enter'){
+        $('#catalogSearch').value = e.target.value;
+        go('books');
+      }
+    });
+
+    // Catalog controls
+    $('#catalogSearch').addEventListener('input', renderCatalog);
+    $('#filterShelf').addEventListener('change', renderCatalog);
+    $('#filterAuthor').addEventListener('change', renderCatalog);
+    $('#sortBooks').addEventListener('change', renderCatalog);
+    $('#statusFilterChips').addEventListener('click', e => {
+      const chip = e.target.closest('[data-status]');
+      if(!chip) return;
+      statusFilter = chip.dataset.status;
+      $$('#statusFilterChips .chip').forEach(c => c.classList.toggle('active', c === chip));
+      renderCatalog();
+    });
+    $('#toggleViewMode').addEventListener('click', () => {
+      viewMode = viewMode === 'grid' ? 'list' : 'grid';
+      $('#toggleViewMode').textContent = viewMode === 'grid' ? '☰ List View' : '▦ Grid View';
+      renderCatalog();
+    });
+
+    // Add / Edit Book Modal + Auto Metadata Extraction
+    $('#addBookBtn').addEventListener('click', () => openBookModal());
+    $('#closeBookModal').addEventListener('click', () => $('#bookModal').classList.remove('show'));
+    $('#cancelBookModal').addEventListener('click', () => $('#bookModal').classList.remove('show'));
+    document.addEventListener('click', () => closeAllKebabMenus());
+
+    $('#bookFileInput').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if(!file) return;
+      const isEpub = file.name.toLowerCase().endsWith('.epub');
+      $('#fFormat').value = isEpub ? 'EPUB' : 'PDF';
+      if(!$('#fTitle').value) $('#fTitle').value = file.name.replace(/\.[^.]+$/, '');
+      try{
+        if(!isEpub && window.pdfjsLib){
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const doc = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+          const meta = await doc.getMetadata().catch(() => null);
+          if(meta?.info?.Title) $('#fTitle').value = meta.info.Title;
+          if(meta?.info?.Author) $('#fAuthor').value = meta.info.Author;
+          toast(`PDF detected (${doc.numPages} pages). Metadata extracted!`);
+        } else if(isEpub && window.ePub){
+          const eb = ePub(file);
+          const meta = await eb.loaded.metadata;
+          if(meta?.title) $('#fTitle').value = meta.title;
+          if(meta?.creator) $('#fAuthor').value = meta.creator;
+          if(meta?.publisher) $('#fPublisher').value = meta.publisher;
+          toast('EPUB metadata extracted!');
+        }
+      }catch(err){ console.warn('Metadata auto-extract skipped', err); }
+    });
+
+    $('#bookForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const saveBtn = $('#saveBookBtn');
+      const prevBtnText = saveBtn.textContent;
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving…';
+
+      try{
+        const editId = $('#editBookId').value;
+        const chosenShelves = [...$('#bookShelvesCheckboxes').querySelectorAll('input:checked')].map(i => i.value);
+        const tags = $('#fTags').value.split(',').map(t => t.trim()).filter(Boolean);
+        const coverFile = $('#fCoverInput').files[0];
+        const manualDriveId = extractDriveFileId($('#fDriveLink').value);
+
+        if(editId){
+          const b = books.find(x => x.id === editId);
+          if(!b) return;
+          b.title = $('#fTitle').value.trim();
+          b.author = $('#fAuthor').value.trim() || 'Unknown';
+          b.publisher = $('#fPublisher').value.trim();
+          b.year = $('#fYear').value.trim();
+          b.category = $('#fCategory').value;
+          b.status = $('#fStatus').value;
+          b.format = $('#fFormat').value;
+          b.tags = tags;
+          b.description = $('#fDesc').value.trim();
+          b.shelves = chosenShelves.length ? chosenShelves : [shelves[0].name];
+          if(manualDriveId) b.driveFileId = manualDriveId;
+          if(coverFile){
+            b.coverUrl = URL.createObjectURL(coverFile);
+            const existing = await dbGet(b.id) || {id:b.id};
+            await dbPut({...existing, coverBlob:coverFile});
+          }
+          await saveBookCloud(b);
+          toast(`"${b.title}" updated in cloud.`);
+        } else {
+          const file = $('#bookFileInput').files[0];
+          const id = 'bk-' + Date.now();
+          const palette = ['#214F51','#C77D58','#8D9B83','#D9A5A0','#C5A66A','#71573F'];
+          let driveFileId = manualDriveId || '';
+          let driveWebViewLink = '';
+
+          // Upload PDF/EPUB to Google Drive if connected & checked
+          if(file && $('#bookDriveToggle').checked && driveAccessToken){
+            saveBtn.textContent = 'Uploading to Drive…';
+            try{
+              const uploaded = await uploadFileToDrive(file, $('#fTitle').value.trim());
+              if(uploaded?.id){
+                driveFileId = uploaded.id;
+                driveWebViewLink = uploaded.webViewLink || '';
+              }
+            }catch(driveErr){
+              console.error(driveErr);
+              toast('Upload Google Drive gagal — file tetap disimpan di cache lokal.');
+            }
+          }
+
+          const newBook = {
+            id,
+            title: $('#fTitle').value.trim(),
+            author: $('#fAuthor').value.trim() || 'Unknown',
+            publisher: $('#fPublisher').value.trim(),
+            year: $('#fYear').value.trim(),
+            category: $('#fCategory').value,
+            description: $('#fDesc').value.trim(),
+            format: $('#fFormat').value,
+            status: $('#fStatus').value,
+            progress: $('#fStatus').value === 'Completed' ? 100 : 0,
+            page: 1,
+            totalPages: 200,
+            favorite: chosenShelves.includes('Personal Favorites'),
+            color: palette[books.length % palette.length],
+            shelves: chosenShelves.length ? chosenShelves : [shelves[0].name],
+            tags,
+            driveFileId,
+            driveWebViewLink,
+            addedAt: Date.now(),
+            lastOpened: 0,
+            coverUrl: coverFile ? URL.createObjectURL(coverFile) : ''
+          };
+          books.unshift(newBook);
+          if(file || coverFile) await dbPut({id, fileBlob:file || null, coverBlob:coverFile || null});
+          await saveBookCloud(newBook);
+          toast(driveFileId ? `"${newBook.title}" saved to Cloud & Google Drive!` : `"${newBook.title}" saved to Cloud!`);
+        }
+        $('#bookModal').classList.remove('show');
+        renderAll();
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = prevBtnText;
+      }
+    });
+
+    // Shelf Modal & Detail
+    $('#createShelfBtn').addEventListener('click', () => openShelfModal());
+    $('#closeShelfModal').addEventListener('click', () => $('#shelfModal').classList.remove('show'));
+    $('#cancelShelfModal').addEventListener('click', () => $('#shelfModal').classList.remove('show'));
+    $('#backToShelves').addEventListener('click', () => { activeShelfId = null; renderShelvesPage(); });
+    $('#detailEditShelf').addEventListener('click', () => openShelfModal(activeShelfId));
+    $('#detailAddExistingBook').addEventListener('click', () => openAssignShelfModal(activeShelfId));
+
+    $('#shelfForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const editId = $('#editShelfId').value;
+      const name = $('#sName').value.trim();
+      if(!name) return;
+      if(editId){
+        const sh = shelves.find(s => s.id === editId);
+        if(sh){
+          const oldName = sh.name;
+          sh.name = name;
+          sh.desc = $('#sDesc').value.trim();
+          sh.icon = $('#sIcon').value;
+          sh.theme = $('#sTheme').value;
+          await saveShelfCloud(sh);
+          for(const b of books){
+            if(b.shelves.includes(oldName)){
+              b.shelves = b.shelves.map(n => n === oldName ? name : n);
+              await saveBookCloud(b);
+            }
+          }
+          toast(`Shelf "${name}" updated in cloud.`);
+        }
+      } else {
+        const newShelf = {id:'sh-'+Date.now(), name, desc:$('#sDesc').value.trim(), icon:$('#sIcon').value, theme:$('#sTheme').value};
+        shelves.push(newShelf);
+        await saveShelfCloud(newShelf);
+        toast(`Shelf "${name}" created in cloud.`);
+      }
+      $('#shelfModal').classList.remove('show');
+      renderAll();
+    });
+
+    // Assign Modal
+    $('#closeAssignModal').addEventListener('click', () => $('#assignModal').classList.remove('show'));
+    $('#cancelAssignModal').addEventListener('click', () => $('#assignModal').classList.remove('show'));
+    $('#saveAssignBtn').addEventListener('click', async () => {
+      const checked = [...$('#assignCheckboxes').querySelectorAll('input:checked')].map(i => i.value);
+      if(assignMode?.type === 'book'){
+        const b = books.find(x => x.id === assignMode.bookId);
+        if(b){
+          b.shelves = checked;
+          await saveBookCloud(b);
+        }
+      } else if(assignMode?.type === 'shelf'){
+        const sh = shelves.find(x => x.id === assignMode.shelfId);
+        if(sh){
+          for(const b of books){
+            const has = checked.includes(b.id);
+            const had = b.shelves.includes(sh.name);
+            if(has && !had){ b.shelves.push(sh.name); await saveBookCloud(b); }
+            if(!has && had){ b.shelves = b.shelves.filter(n => n !== sh.name); await saveBookCloud(b); }
+          }
+        }
+      }
+      $('#assignModal').classList.remove('show');
+      renderAll();
+      toast('Shelf assignments saved to cloud.');
+    });
+
+    // Reading Room Controls
+    $('#modeDoubleBtn').addEventListener('click', () => {
+      singlePage = false;
+      $('#modeDoubleBtn').classList.add('active');
+      $('#modeSingleBtn').classList.remove('active');
+      if(pdfDoc) renderPDF(); else if(!epubRendition) renderSampleSpread();
+    });
+    $('#modeSingleBtn').addEventListener('click', () => {
+      singlePage = true;
+      $('#modeSingleBtn').classList.add('active');
+      $('#modeDoubleBtn').classList.remove('active');
+      if(pdfDoc) renderPDF(); else if(!epubRendition) renderSampleSpread();
+    });
+    $$('[data-paper]').forEach(btn => btn.addEventListener('click', () => {
+      paperMode = btn.dataset.paper;
+      $$('[data-paper]').forEach(c => c.classList.toggle('active', c === btn));
+      const st = $('#flipbookStage');
+      st.classList.remove('paper-light','paper-sepia','paper-dark');
+      st.classList.add(`paper-${paperMode.toLowerCase()}`);
+    }));
+    $('#zoomOutBtn').addEventListener('click', () => { zoom = Math.max(70, zoom - 10); $('#zoomLabel').textContent = zoom+'%'; if(pdfDoc) renderPDF(); else if(!epubRendition) renderSampleSpread(); });
+    $('#zoomInBtn').addEventListener('click', () => { zoom = Math.min(150, zoom + 10); $('#zoomLabel').textContent = zoom+'%'; if(pdfDoc) renderPDF(); else if(!epubRendition) renderSampleSpread(); });
+    $('#zoomResetBtn').addEventListener('click', () => { zoom = 100; $('#zoomLabel').textContent = '100%'; if(pdfDoc) renderPDF(); else if(!epubRendition) renderSampleSpread(); });
+    $('#prevPageBtn').addEventListener('click', () => turnPage(-1));
+    $('#nextPageBtn').addEventListener('click', () => turnPage(1));
+    $('#toggleFullscreenBtn').addEventListener('click', () => {
+      const fs = $('#readerShell').classList.toggle('fullscreen');
+      $('#toggleFullscreenBtn').textContent = fs ? '✕ Exit Full Screen' : '⛶ Full Screen';
+    });
+    $('#readerFavBtn').addEventListener('click', () => {
+      toggleFavorite(activeBookId);
+      const b = books.find(x => x.id === activeBookId);
+      $('#readerFavBtn').textContent = b?.favorite ? '♥ Favorited' : '♡ Favorite';
+    });
+    $('#readerPickBookBtn').addEventListener('click', () => {
+      $('#pickBookList').innerHTML = books.map(b => `
+        <button type="button" class="hit-item" data-pick-b="${esc(b.id)}" style="display:flex;align-items:center;gap:10px">
+          <span style="width:32px;height:42px;border-radius:4px;background:${b.color};flex:none"></span>
+          <span><strong>${esc(b.title)}</strong><span>${esc(b.author)} · ${esc(b.format)}${b.driveFileId ? ' · ☁ Drive' : ''}</span></span>
+        </button>
+      `).join('');
+      $('#pickBookList').querySelectorAll('[data-pick-b]').forEach(btn => btn.addEventListener('click', () => {
+        $('#pickBookModal').classList.remove('show');
+        openInReader(btn.dataset.pickB);
+      }));
+      $('#pickBookModal').classList.add('show');
+    });
+    $('#closePickBook').addEventListener('click', () => $('#pickBookModal').classList.remove('show'));
+
+    // In-Book Search
+    $('#inBookSearch').addEventListener('input', e => {
+      const q = e.target.value.trim();
+      const hitsEl = $('#inBookSearchHits');
+      if(!q){
+        activeSearchHighlight = '';
+        hitsEl.innerHTML = '';
+        $('#inBookSearchStatus').textContent = `Ready to search ${docIndex.length} pages/sections.`;
+        if(!pdfDoc && !epubRendition) renderSampleSpread();
+        return;
+      }
+      const needle = q.toLowerCase();
+      const hits = [];
+      for(const item of docIndex){
+        const idx = (item.text || '').toLowerCase().indexOf(needle);
+        if(idx >= 0){
+          const start = Math.max(0, idx - 35);
+          const end = Math.min(item.text.length, idx + needle.length + 55);
+          hits.push({...item, snippet:(start?'…':'') + item.text.slice(start, end) + (end<item.text.length?'…':'')});
+        }
+      }
+      $('#inBookSearchStatus').textContent = hits.length ? `Found ${hits.length} match(es) for "${q}".` : `No matches found for "${q}".`;
+      hitsEl.innerHTML = hits.slice(0, 25).map(h => `
+        <button type="button" class="hit-item" data-hit-pg="${h.page}" data-hit-href="${esc(h.href||'')}">
+          <strong>${esc(h.title)}</strong>
+          <span>${hi(h.snippet, q)}</span>
+        </button>
+      `).join('');
+      hitsEl.querySelectorAll('[data-hit-pg]').forEach(btn => btn.addEventListener('click', async () => {
+        activeSearchHighlight = q;
+        currentPage = Number(btn.dataset.hitPg);
+        if(btn.dataset.hitHref && epubRendition) await epubRendition.display(btn.dataset.hitHref);
+        else if(pdfDoc) await renderPDF();
+        else renderSampleSpread('next');
+      }));
+    });
+
+    // Save Bookmark & Note
+    $('#saveBookmarkBtn').addEventListener('click', async () => {
+      const b = books.find(x => x.id === activeBookId);
+      if(!b) return;
+      const label = $('#bmLabelInput').value.trim() || `Page ${currentPage}`;
+      const bm = {id:'bm-'+Date.now(), bookId:b.id, bookTitle:b.title, page:currentPage, totalPages:b.totalPages||200, label, date:Date.now()};
+      bookmarks.unshift(bm);
+      $('#bmLabelInput').value = '';
+      await saveBookmarkCloud(bm);
+      renderReaderBookmarks();
+      renderHistory();
+      toast(`Bookmarked Page ${currentPage} in cloud!`);
+    });
+
+    $('#saveNoteBtn').addEventListener('click', async () => {
+      const b = books.find(x => x.id === activeBookId);
+      const text = $('#pageNoteInput').value.trim();
+      const quote = $('#highlightQuoteInput').value.trim();
+      if(!text && !quote){ toast('Write a note or quote first.'); return; }
+      const note = {id:'n-'+Date.now(), bookId:b.id, bookTitle:b.title, page:currentPage, quote, text, date:Date.now()};
+      notes.unshift(note);
+      $('#pageNoteInput').value = '';
+      $('#highlightQuoteInput').value = '';
+      await saveNoteCloud(note);
+      renderNotes();
+      toast('Saved to Reading Notes in cloud!');
+    });
+
+    // Notes & History Filters
+    $('#notesSearch').addEventListener('input', renderNotes);
+    $('#notesBookFilter').addEventListener('change', renderNotes);
+    $$('[data-hist-tab]').forEach(btn => btn.addEventListener('click', () => {
+      historyTab = btn.dataset.histTab;
+      $$('[data-hist-tab]').forEach(c => c.classList.toggle('active', c === btn));
+      renderHistory();
+    }));
+
+    // Insights & Settings
+    $('#updateGoalBtn').addEventListener('click', async () => {
+      const val = Math.max(1, Number($('#goalInput').value) || 20);
+      settings.annualGoal = val;
+      await saveProfileCloud();
+      renderAll();
+      toast(`Annual reading goal set to ${val} books.`);
+    });
+    $('#saveOwnerBtn').addEventListener('click', async () => {
+      settings.ownerName = $('#ownerNameInput').value.trim() || 'Reader';
+      await saveProfileCloud();
+      renderAll();
+      toast('Library owner name saved to cloud.');
+    });
+    $('#exportJsonBtn').addEventListener('click', () => {
+      const payload = {app:'LoomiNook', exportedAt:new Date().toISOString(), settings, shelves, books:books.map(cleanBookForCloud), notes, bookmarks, history};
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'loominook-backup.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('JSON backup exported.');
+    });
+    $('#importJsonInput').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if(!file) return;
+      try{
+        const data = JSON.parse(await file.text());
+        if(Array.isArray(data.shelves)){
+          shelves = data.shelves;
+          for(const s of shelves) await saveShelfCloud(s);
+        }
+        if(Array.isArray(data.books)){
+          books = data.books;
+          for(const b of books) await saveBookCloud(b);
+        }
+        if(Array.isArray(data.notes)){
+          notes = data.notes;
+          for(const n of notes) await saveNoteCloud(n);
+        }
+        if(Array.isArray(data.bookmarks)){
+          bookmarks = data.bookmarks;
+          for(const bm of bookmarks) await saveBookmarkCloud(bm);
+        }
+        if(Array.isArray(data.history)) history = data.history;
+        if(data.settings) settings = {...settings, ...data.settings};
+        await saveProfileCloud();
+        renderAll();
+        toast('Library backup imported to cloud!');
+      }catch(err){ toast('Invalid JSON backup file.'); }
+      e.target.value = '';
+    });
+
+    // Reset & Confirm Modal
+    $('#openResetModalBtn').addEventListener('click', () => {
+      askConfirm('Reset Demo Library?', 'This will restore the 8 default shelves and curated sample books in your cloud account.', async () => {
+        await dbClear();
+        await clearCloudCollections();
+        shelves = [...DEFAULT_SHELVES];
+        books = [...DEFAULT_BOOKS];
+        notes = [...DEFAULT_NOTES];
+        bookmarks = [...DEFAULT_BOOKMARKS];
+        history = [{bookId:'b3',page:56,date:Date.now()}];
+        settings = {...settings, ownerName:'Reader', annualGoal:20};
+        activeBookId = 'b3';
+        await seedCloudDemoData();
+        renderAll();
+        go('home');
+        toast('Demo library restored in cloud.');
+      });
+    });
+    $('#closeConfirmModal').addEventListener('click', () => $('#confirmModal').classList.remove('show'));
+    $('#cancelConfirmBtn').addEventListener('click', () => $('#confirmModal').classList.remove('show'));
+    $('#okConfirmBtn').addEventListener('click', () => {
+      $('#confirmModal').classList.remove('show');
+      if(confirmCallback) confirmCallback();
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', e => {
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){
+        e.preventDefault();
+        go('books');
+        $('#catalogSearch').focus();
+      }
+      if($('#page-reader').classList.contains('active') && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){
+        if(e.key === 'ArrowRight') turnPage(1);
+        if(e.key === 'ArrowLeft') turnPage(-1);
+      }
+    });
+  }
+
+  bindEvents();
+  init();
+})();
+</script>
+</body>
+</html>
