@@ -625,7 +625,28 @@ export default function App() {
   const [googleClientId, setGoogleClientId] = useState(
     () => localStorage.getItem('loominook_google_client_id') || import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
   );
-  const [driveToken, setDriveToken] = useState('');
+  const [driveToken, setDriveToken] = useState(() => {
+    try {
+      const savedToken = localStorage.getItem('loominook_drive_token') || '';
+      const expiresAt = Number(localStorage.getItem('loominook_drive_token_exp') || 0);
+      if (savedToken && expiresAt > Date.now() + 60000) {
+        return savedToken;
+      }
+      localStorage.removeItem('loominook_drive_token');
+      localStorage.removeItem('loominook_drive_token_exp');
+      return '';
+    } catch {
+      return '';
+    }
+  });
+  const [driveTokenExp, setDriveTokenExp] = useState(() => {
+    try {
+      const exp = Number(localStorage.getItem('loominook_drive_token_exp') || 0);
+      return exp > Date.now() + 60000 ? exp : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [driveFolderId, setDriveFolderId] = useState(() => localStorage.getItem('loominook_drive_folder') || '');
 
   // Toast
@@ -810,6 +831,19 @@ export default function App() {
     }
   };
 
+  // Lock body scroll while in fullscreen mode
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    if (isFullscreen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isFullscreen]);
+
   // Sync state when user exits native fullscreen via Escape / Back gesture
   useEffect(() => {
     const onFsChange = () => {
@@ -879,7 +913,14 @@ export default function App() {
             showToast('Otorisasi Google Drive dibatalkan atau gagal.');
             return;
           }
+          const expiresInSec = Number(resp.expires_in || 3500);
+          const expTimestamp = Date.now() + expiresInSec * 1000;
           setDriveToken(resp.access_token);
+          setDriveTokenExp(expTimestamp);
+          try {
+            localStorage.setItem('loominook_drive_token', resp.access_token);
+            localStorage.setItem('loominook_drive_token_exp', String(expTimestamp));
+          } catch {}
           try {
             const fid = await ensureDriveFolder(resp.access_token);
             setDriveFolderId(fid);
@@ -890,12 +931,42 @@ export default function App() {
           }
         },
       });
-      tokenClient.requestAccessToken({ prompt: 'consent' });
+      tokenClient.requestAccessToken({ prompt: driveToken ? '' : 'consent' });
     } catch (e) {
       console.error(e);
       showToast('Gagal memulai login Google Drive.');
     }
   };
+
+  const disconnectGoogleDrive = () => {
+    setDriveToken('');
+    setDriveTokenExp(0);
+    try {
+      localStorage.removeItem('loominook_drive_token');
+      localStorage.removeItem('loominook_drive_token_exp');
+    } catch {}
+    showToast('Sesi Google Drive diputus.');
+  };
+
+  // Auto-check Google Drive token expiry every minute
+  useEffect(() => {
+    if (!driveToken || !driveTokenExp) return;
+    const remaining = driveTokenExp - Date.now();
+    if (remaining <= 0) {
+      disconnectGoogleDrive();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDriveToken('');
+      setDriveTokenExp(0);
+      try {
+        localStorage.removeItem('loominook_drive_token');
+        localStorage.removeItem('loominook_drive_token_exp');
+      } catch {}
+      showToast('Sesi Google Drive berakhir (1 jam). Klik Connect untuk menyambungkan kembali.');
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [driveToken, driveTokenExp]);
 
   /* ---------------- OPEN BOOK IN READING ROOM ---------------- */
   const openInReader = (bookId, targetPage = null) => {
@@ -1637,7 +1708,7 @@ export default function App() {
   const activeShelfObj = shelves.find((s) => s.id === shelfFilterId);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isFullscreen ? 'fullscreen-active' : ''}`}>
       {/* SIDEBAR */}
       <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}>
         <div className="brand-box">
@@ -2125,7 +2196,7 @@ export default function App() {
 
         {/* ---------------- PAGE: READING ROOM ---------------- */}
         {page === 'reader' && activeBook && (
-          <div className="reader-layout">
+          <div className={`reader-layout ${isFullscreen ? 'is-fullscreen-layout' : ''}`}>
             <div
               ref={readerStageRef}
               className={`reader-stage-card ${isFullscreen ? `is-fullscreen theme-${paperTheme}` : ''}`}
@@ -2396,7 +2467,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* READER SIDEBAR */}
+            {/* READER SIDEBAR (disembunyikan saat Full Screen) */}
+            {!isFullscreen && (
             <aside className="reader-sidebar">
               <div className="panel-card">
                 <h3>🔍 Search Inside Book</h3>
@@ -2467,6 +2539,7 @@ export default function App() {
                 </button>
               </div>
             </aside>
+            )}
           </div>
         )}
 
@@ -2748,15 +2821,27 @@ export default function App() {
                   className="input-control"
                   placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com"
                   value={googleClientId}
-                  onChange={(e) => setGoogleClientId(e.target.value)}
+                  onChange={(e) => {
+                    setGoogleClientId(e.target.value);
+                    try {
+                      localStorage.setItem('loominook_google_client_id', e.target.value.trim());
+                    } catch {}
+                  }}
                 />
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button className="btn btn-primary" onClick={connectGoogleDrive}>
-                  ☁ {driveToken ? 'Reconnect Google Drive' : 'Connect Google Drive'}
+                  ☁ {driveToken ? 'Refresh Sesi Google Drive' : 'Connect Google Drive'}
                 </button>
+                {driveToken && (
+                  <button className="btn btn-outline btn-sm" onClick={disconnectGoogleDrive}>
+                    Disconnect
+                  </button>
+                )}
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: driveToken ? 'var(--read-green)' : 'var(--muted)' }}>
-                  {driveToken ? '✓ Terhubung ke Google Drive' : 'Belum terhubung'}
+                  {driveToken
+                    ? `✓ Terhubung ke Google Drive${driveTokenExp ? ` (aktif s.d. ${new Date(driveTokenExp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})` : ''}`
+                    : 'Belum terhubung'}
                 </span>
               </div>
             </div>
@@ -2803,6 +2888,7 @@ export default function App() {
       </main>
 
       {/* MOBILE BOTTOM NAV */}
+      {!isFullscreen && (
       <nav className="mobile-bottom-nav">
         {[
           ['home', '⌂', 'Home'],
@@ -2821,6 +2907,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      )}
 
       {/* MODAL: ADD / EDIT BOOK (NO ISBN) */}
       {bookModalOpen && (

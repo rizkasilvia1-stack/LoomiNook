@@ -1415,3 +1415,19 @@ button {
     padding: 20px 18px 14px;
   }
 }
+
+/* Hide all surrounding panels & sidebars during Full Screen */
+.app-shell.fullscreen-active .sidebar,
+.app-shell.fullscreen-active .topbar,
+.app-shell.fullscreen-active .mobile-bottom-nav {
+  display: none !important;
+}
+
+.reader-layout.is-fullscreen-layout {
+  grid-template-columns: 1fr !important;
+  gap: 0 !important;
+}
+
+.reader-layout.is-fullscreen-layout .reader-sidebar {
+  display: none !important;
+}
