@@ -1278,3 +1278,140 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Full Screen Reading Mode & Auto-Rotate Support */
+.reader-stage-card.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  overflow: hidden;
+}
+
+.reader-stage-card.is-fullscreen.theme-dark {
+  background: #1B1E1D;
+  color: #E7DFD3;
+}
+
+.reader-stage-card.is-fullscreen.theme-light {
+  background: #F6F4EF;
+}
+
+.reader-stage-card.is-fullscreen .reader-header-bar {
+  margin-bottom: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.reader-stage-card.is-fullscreen .reader-toolbar {
+  margin-bottom: 8px;
+  gap: 6px;
+}
+
+.reader-stage-card.is-fullscreen .viewer-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.reader-stage-card.is-fullscreen .viewer-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.reader-stage-card.is-fullscreen .flip-spread {
+  min-height: 100%;
+  height: 100%;
+}
+
+.reader-stage-card.is-fullscreen .flip-spread.single {
+  grid-template-columns: minmax(0, 760px);
+}
+
+.reader-stage-card.is-fullscreen .flip-spread.double {
+  grid-template-columns: 1fr 1fr !important;
+}
+
+.reader-stage-card.is-fullscreen .flip-spread.double .flip-page:nth-child(2) {
+  display: flex !important;
+}
+
+.reader-stage-card.is-fullscreen .flip-page {
+  min-height: 100%;
+  padding: 24px clamp(16px, 3vw, 42px) 18px;
+}
+
+.reader-stage-card.is-fullscreen .reader-pagination-bar {
+  margin-top: 8px !important;
+}
+
+.reader-stage-card.is-fullscreen .reader-progress-bar-wrap {
+  margin-top: 8px !important;
+}
+
+.btn-fullscreen {
+  background: var(--teal);
+  color: var(--white);
+  border: 0;
+}
+
+.btn-fullscreen:hover {
+  background: var(--teal-dark);
+}
+
+.orientation-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: rgba(33, 79, 81, 0.12);
+  color: var(--teal-dark);
+}
+
+.reader-stage-card.is-fullscreen.theme-dark .orientation-badge {
+  background: rgba(255, 254, 250, 0.14);
+  color: #E7DFD3;
+}
+
+/* Landscape mobile compact toolbar in fullscreen */
+@media (max-height: 520px) and (orientation: landscape) {
+  .reader-stage-card.is-fullscreen {
+    padding: 6px 10px;
+  }
+  .reader-stage-card.is-fullscreen .reader-header-bar {
+    display: none !important;
+  }
+  .reader-stage-card.is-fullscreen .reader-progress-bar-wrap {
+    display: none !important;
+  }
+  .reader-stage-card.is-fullscreen .flip-page {
+    padding: 14px 18px 10px;
+  }
+  .reader-stage-card.is-fullscreen .paper-text {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+}
+
+/* Portrait mobile fullscreen */
+@media (max-width: 860px) and (orientation: portrait) {
+  .reader-stage-card.is-fullscreen .flip-spread.single {
+    grid-template-columns: 1fr;
+  }
+  .reader-stage-card.is-fullscreen .flip-page {
+    padding: 20px 18px 14px;
+  }
+}

@@ -579,7 +579,10 @@ export default function App() {
   const [readerNotice, setReaderNotice] = useState('');
   const [pageNoteInput, setPageNoteInput] = useState('');
   const [readerEngine, setReaderEngine] = useState('sample'); // sample | pdf | epub
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
+  const readerStageRef = useRef(null);
+  const touchStartXRef = useRef(null);
   const pdfDocRef = useRef(null);
   const pdfContainerRef = useRef(null);
   const epubBookRef = useRef(null);
@@ -691,6 +694,169 @@ export default function App() {
     window.addEventListener('click', close);
     return () => window.removeEventListener('click', close);
   }, []);
+
+  /* ---------------- FULL SCREEN & AUTO-ROTATE (PORTRAIT / LANDSCAPE) ---------------- */
+  const isMobileViewport = () =>
+    window.matchMedia('(pointer: coarse)').matches ||
+    Math.min(window.innerWidth, window.innerHeight) <= 900;
+
+  const lockOrientationForMode = async (isSingle) => {
+    const orientation = window.screen?.orientation;
+    if (!orientation || typeof orientation.lock !== 'function') {
+      if (isMobileViewport() && !isSingle && window.innerHeight > window.innerWidth) {
+        showToast('Putar HP ke posisi Landscape untuk tampilan Double Page optimal.');
+      }
+      return false;
+    }
+    const targets = isSingle
+      ? ['portrait-primary', 'portrait']
+      : ['landscape-primary', 'landscape'];
+    for (const target of targets) {
+      try {
+        await orientation.lock(target);
+        return true;
+      } catch {
+        // try next fallback orientation string
+      }
+    }
+    if (isMobileViewport() && !isSingle && window.innerHeight > window.innerWidth) {
+      showToast('Auto-rotate dibatasi browser ini. Putar HP ke Landscape untuk Double Page.');
+    }
+    return false;
+  };
+
+  const unlockOrientation = () => {
+    try {
+      window.screen?.orientation?.unlock?.();
+    } catch {}
+  };
+
+  const enterFullscreen = async (targetSingle = singlePage) => {
+    setIsFullscreen(true);
+    const el = readerStageRef.current;
+    if (el) {
+      try {
+        if (el.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+          await el.webkitRequestFullscreen();
+        }
+      } catch {
+        // Fallback to CSS full-viewport overlay on browsers without Fullscreen API (e.g. iOS Safari)
+      }
+    }
+    if (isMobileViewport()) {
+      await lockOrientationForMode(targetSingle);
+    }
+    setTimeout(() => {
+      if (readerEngine === 'pdf' && pdfDocRef.current) {
+        renderPdfPages(pdfDocRef.current, currentPage, targetSingle, zoom);
+      } else if (readerEngine === 'epub' && epubRenditionRef.current) {
+        epubRenditionRef.current.resize?.();
+      }
+    }, 180);
+  };
+
+  const exitFullscreen = async () => {
+    unlockOrientation();
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        await document.webkitExitFullscreen();
+      }
+    } catch {}
+    setIsFullscreen(false);
+    setTimeout(() => {
+      if (readerEngine === 'pdf' && pdfDocRef.current) {
+        renderPdfPages(pdfDocRef.current, currentPage, singlePage, zoom);
+      } else if (readerEngine === 'epub' && epubRenditionRef.current) {
+        epubRenditionRef.current.resize?.();
+      }
+    }, 180);
+  };
+
+  const toggleFullscreen = () => {
+    if (isFullscreen) exitFullscreen();
+    else enterFullscreen(singlePage);
+  };
+
+  const handleSelectPageMode = async (nextSingle) => {
+    setSinglePage(nextSingle);
+    if (readerEngine === 'epub' && epubRenditionRef.current) {
+      try {
+        epubRenditionRef.current.spread(nextSingle ? 'none' : 'auto');
+      } catch {}
+    }
+
+    if (isMobileViewport()) {
+      if (!nextSingle) {
+        // Double Page on mobile -> auto enter full screen & rotate to Landscape
+        if (!isFullscreen) {
+          await enterFullscreen(false);
+        } else {
+          await lockOrientationForMode(false);
+        }
+        showToast('Mode Double Page: Tampilan otomatis Landscape.');
+      } else {
+        // Single Page on mobile -> rotate to Portrait
+        if (isFullscreen) {
+          await lockOrientationForMode(true);
+        } else {
+          unlockOrientation();
+        }
+        showToast('Mode Single Page: Tampilan Portrait.');
+      }
+    }
+  };
+
+  // Sync state when user exits native fullscreen via Escape / Back gesture
+  useEffect(() => {
+    const onFsChange = () => {
+      const nativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!nativeFs) {
+        setIsFullscreen(false);
+        unlockOrientation();
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, []);
+
+  // Re-fit PDF & EPUB automatically when screen rotates or resizes
+  useEffect(() => {
+    if (page !== 'reader') return;
+    let resizeTimer;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (readerEngine === 'pdf' && pdfDocRef.current) {
+          renderPdfPages(pdfDocRef.current, currentPage, singlePage, zoom);
+        } else if (readerEngine === 'epub' && epubRenditionRef.current) {
+          epubRenditionRef.current.resize?.();
+        }
+      }, 160);
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      clearTimeout(resizeTimer);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, [page, readerEngine, currentPage, singlePage, zoom, isFullscreen]);
+
+  // Default to Single Page (Portrait) when opening Reader on a mobile phone
+  const openInReaderWithMobileDefault = (bookId, targetPage = null) => {
+    if (isMobileViewport() && window.innerHeight > window.innerWidth) {
+      setSinglePage(true);
+    }
+    openInReader(bookId, targetPage);
+  };
 
   /* ---------------- GOOGLE DRIVE CONNECT ---------------- */
   const connectGoogleDrive = () => {
@@ -900,12 +1066,15 @@ export default function App() {
     };
   }, [page, activeBookId, driveToken]);
 
-  // Re-render PDF on page / layout / zoom change
+  // Re-render PDF on page / layout / zoom / fullscreen change
   useEffect(() => {
     if (readerEngine === 'pdf' && pdfDocRef.current) {
-      renderPdfPages(pdfDocRef.current, currentPage, singlePage, zoom);
+      const t = setTimeout(() => {
+        renderPdfPages(pdfDocRef.current, currentPage, singlePage, zoom);
+      }, 60);
+      return () => clearTimeout(t);
     }
-  }, [readerEngine, currentPage, singlePage, zoom]);
+  }, [readerEngine, currentPage, singlePage, zoom, isFullscreen]);
 
   // Sync current page note input
   useEffect(() => {
@@ -1364,7 +1533,7 @@ export default function App() {
               ? { backgroundImage: `url(${book.coverUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
               : { background: book.color || '#214F51' }
           }
-          onClick={() => openInReader(book.id)}
+          onClick={() => openInReaderWithMobileDefault(book.id)}
         >
           <span className="cover-format-pill">{book.format || 'PDF'}</span>
           {book.driveFileId && <span className="cover-drive-pill">☁ Drive</span>}
@@ -1402,7 +1571,7 @@ export default function App() {
           <div className="book-actions-row">
             <button
               className="btn btn-read btn-sm"
-              onClick={() => openInReader(book.id)}
+              onClick={() => openInReaderWithMobileDefault(book.id)}
             >
               📖 Read
             </button>
@@ -1651,7 +1820,7 @@ export default function App() {
                         padding: 8,
                         background: b.coverUrl ? `url(${b.coverUrl}) center/cover` : b.color,
                       }}
-                      onClick={() => openInReader(b.id)}
+                      onClick={() => openInReaderWithMobileDefault(b.id)}
                     >
                       {!b.coverUrl && (
                         <span className="cover-title-text" style={{ fontSize: 11 }}>
@@ -1682,7 +1851,7 @@ export default function App() {
                       <button
                         className="btn btn-read btn-sm"
                         style={{ marginTop: 6 }}
-                        onClick={() => openInReader(b.id)}
+                        onClick={() => openInReaderWithMobileDefault(b.id)}
                       >
                         Continue Reading →
                       </button>
@@ -1957,8 +2126,12 @@ export default function App() {
         {/* ---------------- PAGE: READING ROOM ---------------- */}
         {page === 'reader' && activeBook && (
           <div className="reader-layout">
-            <div className="reader-stage-card">
+            <div
+              ref={readerStageRef}
+              className={`reader-stage-card ${isFullscreen ? `is-fullscreen theme-${paperTheme}` : ''}`}
+            >
               <div
+                className="reader-header-bar"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -1971,7 +2144,13 @@ export default function App() {
                 }}
               >
                 <div>
-                  <h2 style={{ margin: 0, fontSize: 20, color: 'var(--teal-dark)' }}>
+                  <h2
+                    style={{
+                      margin: 0,
+                      fontSize: isFullscreen ? 17 : 20,
+                      color: isFullscreen && paperTheme === 'dark' ? '#F5F0E8' : 'var(--teal-dark)',
+                    }}
+                  >
                     {activeBook.title}
                   </h2>
                   <p style={{ margin: '3px 0 0', fontSize: 12, color: 'var(--muted)' }}>
@@ -1979,12 +2158,23 @@ export default function App() {
                     {activeBook.driveFileId ? ' · ☁ Google Drive' : ''}
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-outline btn-sm" onClick={() => setMoveModalBook(activeBook)}>
-                    ⇄ Move Shelf
-                  </button>
-                  <button className="btn btn-outline btn-sm" onClick={() => setPickBookOpen(true)}>
-                    Change Book ▾
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {!isFullscreen && (
+                    <>
+                      <button className="btn btn-outline btn-sm" onClick={() => setMoveModalBook(activeBook)}>
+                        ⇄ Move Shelf
+                      </button>
+                      <button className="btn btn-outline btn-sm" onClick={() => setPickBookOpen(true)}>
+                        Change Book ▾
+                      </button>
+                    </>
+                  )}
+                  <button
+                    className={`btn btn-sm ${isFullscreen ? 'btn-danger' : 'btn-fullscreen'}`}
+                    onClick={toggleFullscreen}
+                    title={isFullscreen ? 'Keluar dari Full Screen' : 'Buka Mode Full Screen'}
+                  >
+                    {isFullscreen ? '✕ Exit Full Screen' : '⛶ Full Screen'}
                   </button>
                 </div>
               </div>
@@ -1992,16 +2182,21 @@ export default function App() {
               <div className="reader-toolbar">
                 <button
                   className={`chip ${!singlePage ? 'active' : ''}`}
-                  onClick={() => setSinglePage(false)}
+                  onClick={() => handleSelectPageMode(false)}
+                  title="Double Page (otomatis Landscape di HP)"
                 >
                   📖 Double Page
                 </button>
                 <button
                   className={`chip ${singlePage ? 'active' : ''}`}
-                  onClick={() => setSinglePage(true)}
+                  onClick={() => handleSelectPageMode(true)}
+                  title="Single Page (Portrait di HP)"
                 >
                   📄 Single Page
                 </button>
+                <span className="orientation-badge">
+                  {singlePage ? '📱 Portrait' : '📱 Landscape'}
+                </span>
                 <span style={{ flex: 1 }} />
                 {['light', 'sepia', 'dark'].map((th) => (
                   <button
@@ -2026,6 +2221,24 @@ export default function App() {
                 >
                   ＋
                 </button>
+                {isFullscreen && (
+                  <>
+                    <button
+                      className="btn btn-soft btn-sm"
+                      onClick={addBookmarkHere}
+                      title="Tandai halaman ini"
+                    >
+                      🔖
+                    </button>
+                    <button
+                      className="btn btn-danger btn-sm"
+                      onClick={exitFullscreen}
+                      title="Keluar Full Screen"
+                    >
+                      ✕
+                    </button>
+                  </>
+                )}
               </div>
 
               {readerNotice && (
@@ -2043,77 +2256,96 @@ export default function App() {
                 </div>
               )}
 
-              <div className={`viewer-frame theme-${paperTheme}`}>
-                {readerEngine === 'pdf' && (
-                  <div
-                    ref={pdfContainerRef}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: singlePage ? '1fr' : '1fr 1fr',
-                      gap: 8,
-                      minHeight: 420,
-                    }}
-                  />
-                )}
+              <div
+                className={`viewer-frame theme-${paperTheme}`}
+                onTouchStart={(e) => {
+                  touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+                }}
+                onTouchEnd={(e) => {
+                  if (touchStartXRef.current === null) return;
+                  const endX = e.changedTouches?.[0]?.clientX ?? touchStartXRef.current;
+                  const diff = endX - touchStartXRef.current;
+                  touchStartXRef.current = null;
+                  if (Math.abs(diff) > 55) {
+                    if (diff < 0) turnPage(1);
+                    else turnPage(-1);
+                  }
+                }}
+              >
+                <div className="viewer-scroll-area">
+                  {readerEngine === 'pdf' && (
+                    <div
+                      ref={pdfContainerRef}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: singlePage ? '1fr' : '1fr 1fr',
+                        gap: 8,
+                        minHeight: isFullscreen ? '100%' : 420,
+                      }}
+                    />
+                  )}
 
-                {readerEngine === 'epub' && (
-                  <div
-                    ref={epubContainerRef}
-                    style={{
-                      height: 520,
-                      background: paperTheme === 'dark' ? '#2C3130' : '#F4E8D2',
-                      borderRadius: 8,
-                      overflow: 'hidden',
-                    }}
-                  />
-                )}
+                  {readerEngine === 'epub' && (
+                    <div
+                      ref={epubContainerRef}
+                      style={{
+                        height: isFullscreen ? '100%' : 520,
+                        minHeight: isFullscreen ? 320 : 520,
+                        background: paperTheme === 'dark' ? '#2C3130' : '#F4E8D2',
+                        borderRadius: 8,
+                        overflow: 'hidden',
+                      }}
+                    />
+                  )}
 
-                {readerEngine === 'sample' && (
-                  <div
-                    key={flipTick}
-                    className={`flip-spread ${singlePage ? 'single' : 'double'} flip-page-anim`}
-                    style={{ fontSize: `${zoom}%` }}
-                  >
-                    {[0, ...(singlePage ? [] : [1])].map((offset) => {
-                      const pNum = currentPage + offset;
-                      const ch = SAMPLE_CHAPTERS[(Math.max(1, pNum) - 1) % SAMPLE_CHAPTERS.length];
-                      return (
-                        <article key={offset} className="flip-page">
-                          <div
-                            style={{
-                              fontSize: 10,
-                              letterSpacing: 1.5,
-                              textTransform: 'uppercase',
-                              opacity: 0.65,
-                              marginBottom: 18,
-                            }}
-                          >
-                            {activeBook.title}
-                          </div>
-                          <h3 style={{ fontSize: 22, margin: '0 0 16px' }}>
-                            <HighlightedText text={ch.title} query={insideQuery} />
-                          </h3>
-                          <div className="paper-text">
-                            <HighlightedText text={ch.text} query={insideQuery} />
-                          </div>
-                          <div
-                            style={{
-                              marginTop: 'auto',
-                              paddingTop: 20,
-                              textAlign: 'center',
-                              fontSize: 12,
-                              opacity: 0.65,
-                            }}
-                          >
-                            {pNum}
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
+                  {readerEngine === 'sample' && (
+                    <div
+                      key={flipTick}
+                      className={`flip-spread ${singlePage ? 'single' : 'double'} flip-page-anim`}
+                      style={{ fontSize: `${zoom}%` }}
+                    >
+                      {[0, ...(singlePage ? [] : [1])].map((offset) => {
+                        const pNum = currentPage + offset;
+                        const ch = SAMPLE_CHAPTERS[(Math.max(1, pNum) - 1) % SAMPLE_CHAPTERS.length];
+                        return (
+                          <article key={offset} className="flip-page">
+                            <div
+                              style={{
+                                fontSize: 10,
+                                letterSpacing: 1.5,
+                                textTransform: 'uppercase',
+                                opacity: 0.65,
+                                marginBottom: 18,
+                              }}
+                            >
+                              {activeBook.title}
+                            </div>
+                            <h3 style={{ fontSize: 22, margin: '0 0 16px' }}>
+                              <HighlightedText text={ch.title} query={insideQuery} />
+                            </h3>
+                            <div className="paper-text">
+                              <HighlightedText text={ch.text} query={insideQuery} />
+                            </div>
+                            <div
+                              style={{
+                                marginTop: 'auto',
+                                paddingTop: 20,
+                                textAlign: 'center',
+                                fontSize: 12,
+                                opacity: 0.65,
+                              }}
+                            >
+                              {pNum}
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
                 <div
+                  className="reader-pagination-bar"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -2146,6 +2378,7 @@ export default function App() {
               </div>
 
               <div
+                className="reader-progress-bar-wrap"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -2311,7 +2544,7 @@ export default function App() {
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <button
                           className="btn btn-read btn-sm"
-                          onClick={() => openInReader(bm.bookId, bm.page)}
+                          onClick={() => openInReaderWithMobileDefault(bm.bookId, bm.page)}
                         >
                           Lanjut Baca Hal. {bm.page} →
                         </button>
