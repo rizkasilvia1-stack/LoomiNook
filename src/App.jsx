@@ -1,20 +1,21 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   isCloudConfigured,
+  normalizeWorkspaceId,
   subscribeLibraryState,
   saveLibraryState,
 } from './firebase';
 
 /* ---------------- DEFAULT DATA ---------------- */
 const DEFAULT_SHELVES = [
-  { id: 's-self', name: 'Self Development', desc: 'Habits, mindset, and personal growth', icon: '🌿', color: '#E6ECE2', category: 'Self Development' },
-  { id: 's-parent', name: 'Parenting', desc: 'Family warmth, gentle parenting & childhood', icon: '🧸', color: '#F3E5DE', category: 'Parenting' },
-  { id: 's-fiction', name: 'Fiction & Novels', desc: 'Timeless stories and imaginative worlds', icon: '📖', color: '#EFE7D6', category: 'Fiction & Novels' },
-  { id: 's-religion', name: 'Religion & Spirituality', desc: 'Peaceful reflections and faith', icon: '✨', color: '#E8E3EF', category: 'Religion & Spirituality' },
-  { id: 's-edu', name: 'Education & Learning', desc: 'Study notes, knowledge & curiosity', icon: '🎓', color: '#DFECEC', category: 'Education & Learning' },
-  { id: 's-biz', name: 'Business & Finance', desc: 'Money wisdom, strategy & entrepreneurship', icon: '🪙', color: '#F2EBD9', category: 'Business & Finance' },
-  { id: 's-career', name: 'Career & Professional Development', desc: 'Leadership, skills & work craft', icon: '💼', color: '#E6E9EE', category: 'Career & Professional Development' },
-  { id: 's-fav', name: 'Personal Favorites', desc: 'Treasured books kept close to heart', icon: '♡', color: '#F3E1E0', category: 'Personal Favorites' },
+  { id: 's-self', name: 'Self Development', desc: 'Habits, mindset, and personal growth', icon: '🌿', color: '#E6ECE2' },
+  { id: 's-parent', name: 'Parenting', desc: 'Family warmth, gentle parenting & childhood', icon: '🧸', color: '#F3E5DE' },
+  { id: 's-fiction', name: 'Fiction & Novels', desc: 'Timeless stories and imaginative worlds', icon: '📖', color: '#EFE7D6' },
+  { id: 's-religion', name: 'Religion & Spirituality', desc: 'Peaceful reflections and faith', icon: '✨', color: '#E8E3EF' },
+  { id: 's-edu', name: 'Education & Learning', desc: 'Study notes, knowledge & curiosity', icon: '🎓', color: '#DFECEC' },
+  { id: 's-biz', name: 'Business & Finance', desc: 'Money wisdom, strategy & entrepreneurship', icon: '🪙', color: '#F2EBD9' },
+  { id: 's-career', name: 'Career & Professional Development', desc: 'Leadership, skills & work craft', icon: '💼', color: '#E6E9EE' },
+  { id: 's-fav', name: 'Personal Favorites', desc: 'Treasured books kept close to heart', icon: '♡', color: '#F3E1E0' },
 ];
 
 const DEMO_BOOKS = [
@@ -34,10 +35,11 @@ const DEMO_BOOKS = [
     page: 42,
     totalPages: 200,
     favorite: true,
+    rating: 5,
+    review: '',
     shelves: ['s-fiction', 's-fav'],
     addedAt: Date.now() - 86400000 * 6,
     lastOpened: Date.now() - 3600000 * 2,
-    sample: true,
   },
   {
     id: 'demo-2',
@@ -55,10 +57,11 @@ const DEMO_BOOKS = [
     page: 70,
     totalPages: 200,
     favorite: false,
+    rating: 4,
+    review: '',
     shelves: ['s-fiction'],
     addedAt: Date.now() - 86400000 * 5,
     lastOpened: Date.now() - 86400000,
-    sample: true,
   },
   {
     id: 'demo-3',
@@ -76,10 +79,11 @@ const DEMO_BOOKS = [
     page: 320,
     totalPages: 320,
     favorite: true,
+    rating: 5,
+    review: 'Panduan praktis membangun kebiasaan baik lewat perubahan 1% setiap hari.',
     shelves: ['s-self', 's-career', 's-fav'],
     addedAt: Date.now() - 86400000 * 12,
     lastOpened: Date.now() - 86400000 * 3,
-    sample: true,
   },
   {
     id: 'demo-4',
@@ -97,10 +101,11 @@ const DEMO_BOOKS = [
     page: 124,
     totalPages: 200,
     favorite: true,
+    rating: 5,
+    review: '',
     shelves: ['s-biz', 's-fav'],
     addedAt: Date.now() - 86400000 * 4,
     lastOpened: Date.now() - 86400000 * 2,
-    sample: true,
   },
   {
     id: 'demo-5',
@@ -118,10 +123,11 @@ const DEMO_BOOKS = [
     page: 1,
     totalPages: 180,
     favorite: false,
+    rating: 0,
+    review: '',
     shelves: ['s-parent', 's-edu'],
     addedAt: Date.now() - 86400000 * 2,
     lastOpened: Date.now() - 86400000 * 4,
-    sample: true,
   },
 ];
 
@@ -220,6 +226,114 @@ async function idbClear() {
   });
 }
 
+async function idbCount() {
+  try {
+    const db = await openIDB();
+    return await new Promise((resolve) => {
+      const tx = db.transaction('files', 'readonly');
+      const req = tx.objectStore('files').count();
+      req.onsuccess = () => resolve(req.result || 0);
+      req.onerror = () => resolve(0);
+    });
+  } catch {
+    return 0;
+  }
+}
+
+/* ---------------- MEDIA & FORMAT HELPERS ---------------- */
+function compressImageToDataUrl(file, maxWidth = 380, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxWidth / Math.max(1, img.width));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#F6F1E7';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = (err) => {
+      URL.revokeObjectURL(url);
+      reject(err);
+    };
+    img.src = url;
+  });
+}
+
+async function renderPdfCoverDataUrl(docObj, maxWidth = 360) {
+  try {
+    const firstPage = await docObj.getPage(1);
+    const baseVp = firstPage.getViewport({ scale: 1 });
+    const scale = Math.min(1.5, maxWidth / Math.max(1, baseVp.width));
+    const vp = firstPage.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(vp.width));
+    canvas.height = Math.max(1, Math.round(vp.height));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await firstPage.render({ canvasContext: ctx, viewport: vp }).promise;
+    return canvas.toDataURL('image/jpeg', 0.8);
+  } catch {
+    return '';
+  }
+}
+
+function formatTimerClock(totalSeconds = 0) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+}
+
+function formatTotalMinutes(totalSeconds = 0) {
+  const mins = Math.round((totalSeconds || 0) / 60);
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+function computeReadingStreak(sessions = [], history = []) {
+  const dayKeys = new Set();
+  const addDay = (ts) => {
+    if (!ts) return;
+    const d = new Date(ts);
+    dayKeys.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
+  };
+  sessions.forEach((s) => addDay(s.date));
+  history.forEach((h) => addDay(h.openedAt));
+  if (dayKeys.size === 0) return 0;
+
+  let streak = 0;
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  const keyOf = (dt) => `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`;
+  // Allow streak to start from today or yesterday
+  if (!dayKeys.has(keyOf(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (dayKeys.has(keyOf(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
 /* ---------------- GOOGLE DRIVE HELPERS ---------------- */
 function extractDriveId(input = '') {
   const s = input.trim();
@@ -240,6 +354,7 @@ async function ensureDriveFolder(token) {
     `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
+  if (!res.ok) throw new Error('Gagal memeriksa folder Google Drive');
   const data = await res.json();
   if (data.files && data.files.length > 0) return data.files[0].id;
 
@@ -254,8 +369,9 @@ async function ensureDriveFolder(token) {
       mimeType: 'application/vnd.google-apps.folder',
     }),
   });
+  if (!createRes.ok) throw new Error('Gagal membuat folder LoomiNook Library');
   const created = await createRes.json();
-  return created.id;
+  return created.id || '';
 }
 
 async function uploadFileToDrive(token, file, folderId) {
@@ -503,6 +619,92 @@ const Icons = {
       <line x1="6" y1="6" x2="18" y2="18" />
     </SvgIcon>
   ),
+  Star: ({ filled, ...p }) => (
+    <span className="svg-icon" aria-hidden="true">
+      <svg
+        width={p.size || 15}
+        height={p.size || 15}
+        viewBox="0 0 24 24"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </svg>
+    </span>
+  ),
+  Play: (p) => (
+    <SvgIcon {...p}>
+      <polygon points="5 3 19 12 5 21 5 3" />
+    </SvgIcon>
+  ),
+  Pause: (p) => (
+    <SvgIcon {...p}>
+      <rect x="6" y="4" width="4" height="16" />
+      <rect x="14" y="4" width="4" height="16" />
+    </SvgIcon>
+  ),
+  Download: (p) => (
+    <SvgIcon {...p}>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </SvgIcon>
+  ),
+  Upload: (p) => (
+    <SvgIcon {...p}>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </SvgIcon>
+  ),
+  RotateCcw: (p) => (
+    <SvgIcon {...p}>
+      <polyline points="1 4 1 10 7 10" />
+      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+    </SvgIcon>
+  ),
+  Info: (p) => (
+    <SvgIcon {...p}>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="16" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12.01" y2="8" />
+    </SvgIcon>
+  ),
+  Flame: (p) => (
+    <SvgIcon {...p}>
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+    </SvgIcon>
+  ),
+  Timer: (p) => (
+    <SvgIcon {...p}>
+      <line x1="10" y1="2" x2="14" y2="2" />
+      <line x1="12" y1="14" x2="15" y2="11" />
+      <circle cx="12" cy="14" r="8" />
+    </SvgIcon>
+  ),
+  User: (p) => (
+    <SvgIcon {...p}>
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </SvgIcon>
+  ),
+  Refresh: (p) => (
+    <SvgIcon {...p}>
+      <polyline points="23 4 23 10 17 10" />
+      <polyline points="1 20 1 14 7 14" />
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+    </SvgIcon>
+  ),
+  ExternalLink: (p) => (
+    <SvgIcon {...p}>
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <polyline points="15 3 21 3 21 9" />
+      <line x1="10" y1="14" x2="21" y2="3" />
+    </SvgIcon>
+  ),
 };
 
 function LoomiNookLogo() {
@@ -621,6 +823,17 @@ export default function App() {
   const [readingGoal, setReadingGoal] = useState(() => {
     return Number(localStorage.getItem('loominook_goal') || 20);
   });
+  const [readingSessions, setReadingSessions] = useState(() => {
+    try {
+      const saved = localStorage.getItem('loominook_sessions');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [readerName, setReaderName] = useState(() => {
+    return localStorage.getItem('loominook_reader_name') || 'Reader';
+  });
 
   // Catalog Filters
   const [viewMode, setViewMode] = useState('grid');
@@ -632,13 +845,25 @@ export default function App() {
   const [sortBy, setSortBy] = useState('addedAt');
   const [openMenuBookId, setOpenMenuBookId] = useState(null);
 
-  // Bookmark Page Filter
+  // Bookmark & Notes Filters
   const [bmSearch, setBmSearch] = useState('');
   const [bmShelfFilter, setBmShelfFilter] = useState('All');
+  const [notesBookFilter, setNotesBookFilter] = useState('All');
+  const [editingNoteId, setEditingNoteId] = useState(null);
+  const [editingNoteText, setEditingNoteText] = useState('');
 
   // Reader State
   const [activeBookId, setActiveBookId] = useState(() => localStorage.getItem('loominook_active') || 'demo-1');
-  const [currentPage, setCurrentPage] = useState(42);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const savedBooks = JSON.parse(localStorage.getItem('loominook_books') || 'null') || DEMO_BOOKS;
+      const savedId = localStorage.getItem('loominook_active') || 'demo-1';
+      const match = savedBooks.find((b) => b.id === savedId) || savedBooks[0];
+      return match?.page || 1;
+    } catch {
+      return 1;
+    }
+  });
   const [singlePage, setSinglePage] = useState(() => localStorage.getItem('loominook_single_page') === 'true');
   const [paperTheme, setPaperTheme] = useState(() => localStorage.getItem('loominook_theme') || 'sepia');
   const [zoom, setZoom] = useState(() => Number(localStorage.getItem('loominook_zoom') || 100));
@@ -647,16 +872,23 @@ export default function App() {
   const [searchIndex, setSearchIndex] = useState([]);
   const [readerNotice, setReaderNotice] = useState('');
   const [pageNoteInput, setPageNoteInput] = useState('');
+  const [bookmarkLabelInput, setBookmarkLabelInput] = useState('');
   const [readerEngine, setReaderEngine] = useState('sample'); // sample | pdf | epub | iframe
   const [iframeUrl, setIframeUrl] = useState('');
   const [jumpPageInput, setJumpPageInput] = useState('');
   const [notesSearch, setNotesSearch] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  // Reading Session Focus Timer
+  const [timerSeconds, setTimerSeconds] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
+
   const readerStageRef = useRef(null);
   const touchStartXRef = useRef(null);
   const pdfDocRef = useRef(null);
   const pdfContainerRef = useRef(null);
+  const pdfRenderSeqRef = useRef(0);
+  const pdfRenderTasksRef = useRef([]);
   const epubBookRef = useRef(null);
   const epubRenditionRef = useRef(null);
   const epubContainerRef = useRef(null);
@@ -664,6 +896,7 @@ export default function App() {
   // Modals
   const [bookModalOpen, setBookModalOpen] = useState(false);
   const [editingBook, setEditingBook] = useState(null);
+  const [detailBookId, setDetailBookId] = useState(null);
   const [moveModalBook, setMoveModalBook] = useState(null);
   const [shelfModalOpen, setShelfModalOpen] = useState(false);
   const [editingShelf, setEditingShelf] = useState(null);
@@ -672,6 +905,9 @@ export default function App() {
   // Book Form State (NO ISBN!)
   const [formFile, setFormFile] = useState(null);
   const [formCoverFile, setFormCoverFile] = useState(null);
+  const [formCoverPreview, setFormCoverPreview] = useState('');
+  const [formTotalPages, setFormTotalPages] = useState(0);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [formTitle, setFormTitle] = useState('');
   const [formAuthor, setFormAuthor] = useState('');
   const [formPublisher, setFormPublisher] = useState('');
@@ -693,7 +929,13 @@ export default function App() {
 
   // Cloud & Google Drive State
   const [cloudStatus, setCloudStatus] = useState(isCloudConfigured ? 'synced' : 'local');
-  const [workspaceId, setWorkspaceId] = useState(() => localStorage.getItem('loominook_workspace') || 'my-personal-library');
+  const [workspaceId, setWorkspaceId] = useState(() =>
+    normalizeWorkspaceId(localStorage.getItem('loominook_workspace') || 'my-personal-library')
+  );
+  const [workspaceDraft, setWorkspaceDraft] = useState(() =>
+    normalizeWorkspaceId(localStorage.getItem('loominook_workspace') || 'my-personal-library')
+  );
+  const [cachedFileCount, setCachedFileCount] = useState(0);
   const [googleClientId, setGoogleClientId] = useState(
     () => localStorage.getItem('loominook_google_client_id') || import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
   );
@@ -721,23 +963,44 @@ export default function App() {
   });
   const [driveFolderId, setDriveFolderId] = useState(() => localStorage.getItem('loominook_drive_folder') || '');
 
-  // Toast
+  // Toast & Sync Refs
   const [toastMsg, setToastMsg] = useState('');
   const toastTimer = useRef(null);
   const skipCloudWrite = useRef(false);
+  const cloudHydratedRef = useRef(!isCloudConfigured);
+  const cloudWriteTimerRef = useRef(null);
 
-  const showToast = (msg) => {
+  const showToast = useCallback((msg) => {
     setToastMsg(msg);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastMsg(''), 3000);
-  };
+  }, []);
 
   const activeBook = useMemo(
-    () => books.find((b) => b.id === activeBookId) || books[0],
+    () => books.find((b) => b.id === activeBookId) || books[0] || null,
     [books, activeBookId]
   );
 
-  /* ---------------- PERSISTENCE & CLOUD SYNC ---------------- */
+  const detailBook = useMemo(
+    () => (detailBookId ? books.find((b) => b.id === detailBookId) || null : null),
+    [books, detailBookId]
+  );
+
+  const readerInitial = useMemo(() => {
+    const clean = (readerName || 'Reader').trim();
+    return clean ? clean[0].toUpperCase() : 'R';
+  }, [readerName]);
+
+  const refreshCachedFileCount = useCallback(async () => {
+    const count = await idbCount();
+    setCachedFileCount(count);
+  }, []);
+
+  useEffect(() => {
+    refreshCachedFileCount();
+  }, [refreshCachedFileCount]);
+
+  /* ---------------- PERSISTENCE & SAFE CLOUD SYNC ---------------- */
   useEffect(() => {
     try {
       localStorage.setItem('loominook_books', JSON.stringify(books));
@@ -745,7 +1008,9 @@ export default function App() {
       localStorage.setItem('loominook_notes', JSON.stringify(notes));
       localStorage.setItem('loominook_bookmarks', JSON.stringify(bookmarks));
       localStorage.setItem('loominook_history', JSON.stringify(history));
+      localStorage.setItem('loominook_sessions', JSON.stringify(readingSessions));
       localStorage.setItem('loominook_goal', String(readingGoal));
+      localStorage.setItem('loominook_reader_name', readerName);
       localStorage.setItem('loominook_active', activeBookId);
       localStorage.setItem('loominook_theme', paperTheme);
       localStorage.setItem('loominook_zoom', String(zoom));
@@ -754,48 +1019,98 @@ export default function App() {
       console.warn('LocalStorage save warning:', e);
     }
 
-    if (isCloudConfigured && !skipCloudWrite.current) {
+    // Never overwrite Firestore before the initial remote snapshot hydrates!
+    if (!isCloudConfigured || !cloudHydratedRef.current) return;
+    if (skipCloudWrite.current) {
+      skipCloudWrite.current = false;
+      return;
+    }
+
+    clearTimeout(cloudWriteTimerRef.current);
+    cloudWriteTimerRef.current = setTimeout(() => {
       saveLibraryState(workspaceId, {
         books,
         shelves,
         notes,
         bookmarks,
         history,
+        readingSessions,
         readingGoal,
+        readerName,
         readerPrefs: { paperTheme, zoom, singlePage },
       })
         .then(() => setCloudStatus('synced'))
         .catch(() => setCloudStatus('local'));
-    }
-    skipCloudWrite.current = false;
-  }, [books, shelves, notes, bookmarks, history, readingGoal, activeBookId, workspaceId, paperTheme, zoom, singlePage]);
+    }, 600);
+
+    return () => clearTimeout(cloudWriteTimerRef.current);
+  }, [books, shelves, notes, bookmarks, history, readingSessions, readingGoal, readerName, activeBookId, workspaceId, paperTheme, zoom, singlePage]);
 
   useEffect(() => {
     if (!isCloudConfigured) return;
-    const unsub = subscribeLibraryState(workspaceId, (remote) => {
-      skipCloudWrite.current = true;
-      if (Array.isArray(remote.books)) setBooks(remote.books);
-      if (Array.isArray(remote.shelves)) setShelves(remote.shelves);
-      if (Array.isArray(remote.notes)) setNotes(remote.notes);
-      if (Array.isArray(remote.bookmarks)) setBookmarks(remote.bookmarks);
-      if (Array.isArray(remote.history)) setHistory(remote.history);
-      if (typeof remote.readingGoal === 'number') setReadingGoal(remote.readingGoal);
-      if (remote.readerPrefs) {
-        if (remote.readerPrefs.paperTheme) setPaperTheme(remote.readerPrefs.paperTheme);
-        if (typeof remote.readerPrefs.zoom === 'number') setZoom(remote.readerPrefs.zoom);
-        if (typeof remote.readerPrefs.singlePage === 'boolean') setSinglePage(remote.readerPrefs.singlePage);
+    cloudHydratedRef.current = false;
+    const unsub = subscribeLibraryState(
+      workspaceId,
+      ({ exists, data }) => {
+        if (exists && data) {
+          skipCloudWrite.current = true;
+          if (Array.isArray(data.books)) setBooks(data.books);
+          if (Array.isArray(data.shelves)) setShelves(data.shelves);
+          if (Array.isArray(data.notes)) setNotes(data.notes);
+          if (Array.isArray(data.bookmarks)) setBookmarks(data.bookmarks);
+          if (Array.isArray(data.history)) setHistory(data.history);
+          if (Array.isArray(data.readingSessions)) setReadingSessions(data.readingSessions);
+          if (typeof data.readingGoal === 'number') setReadingGoal(data.readingGoal);
+          if (typeof data.readerName === 'string' && data.readerName.trim()) setReaderName(data.readerName);
+          if (data.readerPrefs) {
+            if (data.readerPrefs.paperTheme) setPaperTheme(data.readerPrefs.paperTheme);
+            if (typeof data.readerPrefs.zoom === 'number') setZoom(data.readerPrefs.zoom);
+            if (typeof data.readerPrefs.singlePage === 'boolean') setSinglePage(data.readerPrefs.singlePage);
+          }
+        }
+        cloudHydratedRef.current = true;
+        setCloudStatus('synced');
+      },
+      () => {
+        cloudHydratedRef.current = true;
+        setCloudStatus('local');
       }
-      setCloudStatus('synced');
-    });
+    );
     return () => unsub();
   }, [workspaceId]);
 
-  // Close kebab menu on outside click
+  // Keep currentPage aligned whenever activeBookId switches to a valid book
+  useEffect(() => {
+    if (activeBook && activeBook.id === activeBookId && typeof activeBook.page === 'number') {
+      setCurrentPage((prev) => (prev >= 1 && prev <= (activeBook.totalPages || 9999) ? prev : activeBook.page || 1));
+    }
+  }, [activeBookId]);
+
+  // Reading Focus Timer tick
+  useEffect(() => {
+    if (!timerRunning) return;
+    const iv = setInterval(() => setTimerSeconds((s) => s + 1), 1000);
+    return () => clearInterval(iv);
+  }, [timerRunning]);
+
+  // Close kebab menu on outside click & close modals on Escape key
   useEffect(() => {
     const close = () => setOpenMenuBookId(null);
+    const onEsc = (e) => {
+      if (e.key !== 'Escape') return;
+      if (bookModalOpen) setBookModalOpen(false);
+      else if (detailBookId) setDetailBookId(null);
+      else if (moveModalBook) setMoveModalBook(null);
+      else if (shelfModalOpen) setShelfModalOpen(false);
+      else if (pickBookOpen) setPickBookOpen(false);
+    };
     window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, []);
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [bookModalOpen, detailBookId, moveModalBook, shelfModalOpen, pickBookOpen]);
 
   /* ---------------- FULL SCREEN & AUTO-ROTATE (PORTRAIT / LANDSCAPE) ---------------- */
   const isMobileViewport = () =>
@@ -851,9 +1166,7 @@ export default function App() {
       await lockOrientationForMode(targetSingle);
     }
     setTimeout(() => {
-      if (readerEngine === 'pdf' && pdfDocRef.current) {
-        renderPdfPages(pdfDocRef.current, currentPage, targetSingle, zoom);
-      } else if (readerEngine === 'epub' && epubRenditionRef.current) {
+      if (readerEngine === 'epub' && epubRenditionRef.current) {
         epubRenditionRef.current.resize?.();
       }
     }, 180);
@@ -870,9 +1183,7 @@ export default function App() {
     } catch {}
     setIsFullscreen(false);
     setTimeout(() => {
-      if (readerEngine === 'pdf' && pdfDocRef.current) {
-        renderPdfPages(pdfDocRef.current, currentPage, singlePage, zoom);
-      } else if (readerEngine === 'epub' && epubRenditionRef.current) {
+      if (readerEngine === 'epub' && epubRenditionRef.current) {
         epubRenditionRef.current.resize?.();
       }
     }, 180);
@@ -1067,18 +1378,56 @@ export default function App() {
     ]);
   };
 
-  /* ---------------- READER ENGINE LOADING ---------------- */
+  /* ---------------- READER ENGINE LOADING (PDF, EPUB, IFRAME, SAMPLE) ---------------- */
+  const applyEpubThemeAndZoom = useCallback((rend, theme, zoomPct) => {
+    if (!rend?.themes) return;
+    const palette =
+      theme === 'dark'
+        ? { bg: '#2B3130', fg: '#E8E0D4', link: '#E8D2A4' }
+        : theme === 'light'
+          ? { bg: '#FFFEFA', fg: '#342B24', link: '#1F4E50' }
+          : { bg: '#F5E9D3', fg: '#42362B', link: '#1F4E50' };
+    try {
+      rend.themes.default({
+        body: {
+          background: `${palette.bg} !important`,
+          color: `${palette.fg} !important`,
+          'line-height': '1.8 !important',
+          padding: '12px 18px !important',
+        },
+        'p, div, span, h1, h2, h3, h4, li': {
+          color: `${palette.fg} !important`,
+        },
+        a: {
+          color: `${palette.link} !important`,
+        },
+      });
+      rend.themes.fontSize(`${zoomPct || 100}%`);
+    } catch {}
+  }, []);
+
   const renderPdfPages = async (docObj, pageNum, isSingle, zoomPct) => {
     if (!docObj || !pdfContainerRef.current) return;
+    const seq = ++pdfRenderSeqRef.current;
+
+    // Cancel any in-flight PDF.js render tasks before starting fresh canvases
+    for (const task of pdfRenderTasksRef.current) {
+      try { task.cancel(); } catch {}
+    }
+    pdfRenderTasksRef.current = [];
+
     const container = pdfContainerRef.current;
     container.innerHTML = '';
     const count = isSingle ? 1 : 2;
     const scaleFactor = (zoomPct || 100) / 100;
 
     for (let i = 0; i < count; i++) {
+      if (seq !== pdfRenderSeqRef.current) return;
       const n = pageNum + i;
       if (n > docObj.numPages) break;
       const pdfPage = await docObj.getPage(n);
+      if (seq !== pdfRenderSeqRef.current) return;
+
       const baseViewport = pdfPage.getViewport({ scale: 1 });
       const availW = Math.max(260, (container.clientWidth / count) - 18);
       const fitScale = Math.min(2.2, (availW / baseViewport.width) * scaleFactor);
@@ -1096,12 +1445,30 @@ export default function App() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       wrap.appendChild(canvas);
       container.appendChild(wrap);
-      await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+
+      const renderTask = pdfPage.render({ canvasContext: ctx, viewport });
+      pdfRenderTasksRef.current.push(renderTask);
+      try {
+        await renderTask.promise;
+      } catch (err) {
+        if (err?.name !== 'RenderingCancelledException') {
+          console.warn('PDF page render warning:', err);
+        }
+        return;
+      }
     }
   };
 
   useEffect(() => {
-    if (page !== 'reader' || !activeBook) return;
+    if (page !== 'reader' || !activeBook) {
+      // Clean up active EPUB/PDF instances when leaving Reading Room
+      if (epubRenditionRef.current) {
+        try { epubRenditionRef.current.destroy(); } catch {}
+        epubRenditionRef.current = null;
+      }
+      epubBookRef.current = null;
+      return;
+    }
     let cancelled = false;
 
     const loadBookFile = async () => {
@@ -1125,6 +1492,7 @@ export default function App() {
           setReaderNotice('Mengunduh file dari Google Drive...');
           fileBlob = await downloadFileFromDrive(driveToken, activeBook.driveFileId);
           await idbPut({ id: activeBook.id, fileBlob });
+          refreshCachedFileCount();
           setReaderNotice('');
         } catch {
           setReaderNotice('Gagal mengunduh dari Google Drive. Pastikan Anda sudah login di Settings.');
@@ -1139,19 +1507,22 @@ export default function App() {
             'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
           const buf = await fileBlob.arrayBuffer();
           const docObj = await window.pdfjsLib.getDocument({ data: buf }).promise;
-          if (cancelled) return;
+          if (cancelled) {
+            try { docObj.destroy(); } catch {}
+            return;
+          }
           pdfDocRef.current = docObj;
           setReaderEngine('pdf');
           setBooks((prev) =>
             prev.map((b) => (b.id === activeBook.id ? { ...b, totalPages: docObj.numPages } : b))
           );
-          const safePage = Math.min(currentPage || 1, docObj.numPages);
+          const safePage = Math.max(1, Math.min(activeBook.page || 1, docObj.numPages));
           setCurrentPage(safePage);
-          setTimeout(() => renderPdfPages(docObj, safePage, singlePage, zoom), 40);
 
           // Index PDF text for in-document search
           const idx = [];
           for (let n = 1; n <= docObj.numPages; n++) {
+            if (cancelled) return;
             const p = await docObj.getPage(n);
             const tc = await p.getTextContent();
             idx.push({ page: n, text: tc.items.map((x) => x.str).join(' ') });
@@ -1174,17 +1545,50 @@ export default function App() {
             epubBookRef.current = epub;
             const rend = epub.renderTo(epubContainerRef.current, {
               width: '100%',
-              height: 520,
+              height: '100%',
               spread: singlePage ? 'none' : 'auto',
               flow: 'paginated',
             });
             epubRenditionRef.current = rend;
-            await rend.display();
+            applyEpubThemeAndZoom(rend, paperTheme, zoom);
 
-            const items = epub.spine?.spineItems || [];
+            await epub.ready;
+            if (cancelled) return;
+            const spineItems = epub.spine?.spineItems || [];
+            const totalSpine = Math.max(1, spineItems.length);
+            setBooks((prev) =>
+              prev.map((b) => (b.id === activeBook.id ? { ...b, totalPages: totalSpine } : b))
+            );
+
+            rend.on('relocated', (location) => {
+              if (cancelled || !location?.start) return;
+              const secIdx = typeof location.start.index === 'number' ? location.start.index + 1 : 1;
+              const clamped = Math.max(1, Math.min(totalSpine, secIdx));
+              const pct = Math.min(100, Math.round((clamped / totalSpine) * 100));
+              setCurrentPage(clamped);
+              setBooks((prev) =>
+                prev.map((b) =>
+                  b.id === activeBook.id
+                    ? {
+                        ...b,
+                        page: clamped,
+                        totalPages: totalSpine,
+                        progress: pct,
+                        status: pct >= 100 ? 'Completed' : 'Reading',
+                        lastOpened: Date.now(),
+                      }
+                    : b
+                )
+              );
+            });
+
+            const startIdx = Math.max(0, Math.min(totalSpine - 1, (activeBook.page || 1) - 1));
+            await rend.display(spineItems[startIdx]?.href || undefined);
+
             const idx = [];
             let pNum = 1;
-            for (const sec of items) {
+            for (const sec of spineItems) {
+              if (cancelled) return;
               try {
                 await sec.load(epub.load.bind(epub));
                 const txt = sec.document?.body?.textContent || '';
@@ -1233,31 +1637,45 @@ export default function App() {
     loadBookFile();
     return () => {
       cancelled = true;
+      for (const task of pdfRenderTasksRef.current) {
+        try { task.cancel(); } catch {}
+      }
+      pdfRenderTasksRef.current = [];
     };
   }, [page, activeBookId, driveToken]);
 
-  // Re-render PDF on page / layout / zoom / fullscreen change
+  // Re-render PDF cleanly on page / layout / zoom / fullscreen change
   useEffect(() => {
     if (readerEngine === 'pdf' && pdfDocRef.current) {
       const t = setTimeout(() => {
         renderPdfPages(pdfDocRef.current, currentPage, singlePage, zoom);
-      }, 60);
+      }, 50);
       return () => clearTimeout(t);
     }
   }, [readerEngine, currentPage, singlePage, zoom, isFullscreen]);
 
-  // Keyboard navigation (Left / Right arrows) in Reading Room
+  // Apply live theme & zoom changes inside EPUB iframe
   useEffect(() => {
-    if (page !== 'reader') return;
+    if (readerEngine === 'epub' && epubRenditionRef.current) {
+      applyEpubThemeAndZoom(epubRenditionRef.current, paperTheme, zoom);
+    }
+  }, [readerEngine, paperTheme, zoom, applyEpubThemeAndZoom]);
+
+  // Keyboard shortcuts in Reading Room (←/→ turn page, F fullscreen, B bookmark)
+  useEffect(() => {
+    if (page !== 'reader' || !activeBook) return;
     const onKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowRight') turnPage(1);
       else if (e.key === 'ArrowLeft') turnPage(-1);
+      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      else if (e.key.toLowerCase() === 'b') addBookmarkHere();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [page, currentPage, singlePage, activeBook, readerEngine]);
+  }, [page, currentPage, singlePage, activeBook, readerEngine, isFullscreen, bookmarks]);
 
   // Sync current page note input
   useEffect(() => {
@@ -1272,6 +1690,15 @@ export default function App() {
     const clamped = Math.max(1, Math.min(total, newPage));
     setCurrentPage(clamped);
     setFlipTick((t) => t + 1);
+
+    // Jump EPUB spine section when user jumps to a page number
+    if (readerEngine === 'epub' && epubBookRef.current && epubRenditionRef.current) {
+      const targetSec = epubBookRef.current.spine?.spineItems?.[clamped - 1];
+      if (targetSec?.href) {
+        try { epubRenditionRef.current.display(targetSec.href); } catch {}
+      }
+    }
+
     const pct = Math.min(100, Math.round((clamped / total) * 100));
     setBooks((prev) =>
       prev.map((b) =>
@@ -1292,11 +1719,28 @@ export default function App() {
     if (readerEngine === 'epub' && epubRenditionRef.current) {
       if (dir > 0) epubRenditionRef.current.next();
       else epubRenditionRef.current.prev();
-      updateReadingProgress(currentPage + dir);
       return;
     }
     const step = singlePage ? 1 : 2;
     updateReadingProgress(currentPage + dir * step);
+  };
+
+  const logReadingSession = () => {
+    if (timerSeconds < 10) {
+      showToast('Baca minimal 10 detik untuk mencatat sesi baca.');
+      return;
+    }
+    const entry = {
+      id: 'sess-' + Date.now(),
+      bookId: activeBook?.id || '',
+      bookTitle: activeBook?.title || 'LoomiNook Reading',
+      seconds: timerSeconds,
+      date: Date.now(),
+    };
+    setReadingSessions((prev) => [entry, ...prev].slice(0, 200));
+    setTimerRunning(false);
+    setTimerSeconds(0);
+    showToast(`Sesi baca (${formatTimerClock(entry.seconds)}) tercatat di Reading Insights!`);
   };
 
   const addBookmarkHere = () => {
@@ -1308,10 +1752,12 @@ export default function App() {
       showToast(`Halaman ${currentPage} sudah ada di My Bookmark.`);
       return;
     }
+    const customLabel = bookmarkLabelInput.trim();
     const label =
-      readerEngine === 'sample'
+      customLabel ||
+      (readerEngine === 'sample'
         ? SAMPLE_CHAPTERS[(currentPage - 1) % SAMPLE_CHAPTERS.length].title
-        : `Ditandai pada halaman ${currentPage}`;
+        : `Ditandai pada halaman ${currentPage}`);
     setBookmarks((prev) => [
       {
         id: 'bm-' + Date.now(),
@@ -1323,6 +1769,7 @@ export default function App() {
       },
       ...prev,
     ]);
+    setBookmarkLabelInput('');
     showToast(`Halaman ${currentPage} disimpan ke My Bookmark.`);
   };
 
@@ -1355,10 +1802,77 @@ export default function App() {
     showToast('Catatan bacaan berhasil disimpan.');
   };
 
+  const exportNotesMarkdown = () => {
+    if (notes.length === 0) {
+      showToast('Belum ada catatan bacaan untuk diekspor.');
+      return;
+    }
+    const lines = [
+      `# LoomiNook Reading Notes (${readerName})`,
+      `Exported: ${new Date().toLocaleString('id-ID')}`,
+      '',
+      ...notes.map(
+        (n) =>
+          `## ${n.bookTitle} — Page ${n.page}\n*${new Date(n.date).toLocaleString('id-ID')}*\n\n${n.text}\n`
+      ),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'loominook-reading-notes.md';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Reading Notes berhasil diekspor ke Markdown (.md).');
+  };
+
   const toggleFavorite = (bookId) => {
+    const hasFavShelf = shelves.some((s) => s.id === 's-fav');
     setBooks((prev) =>
-      prev.map((b) => (b.id === bookId ? { ...b, favorite: !b.favorite } : b))
+      prev.map((b) => {
+        if (b.id !== bookId) return b;
+        const nextFav = !b.favorite;
+        let nextShelves = b.shelves || [];
+        if (hasFavShelf) {
+          nextShelves = nextFav
+            ? Array.from(new Set([...nextShelves, 's-fav']))
+            : nextShelves.filter((id) => id !== 's-fav');
+        }
+        return { ...b, favorite: nextFav, shelves: nextShelves };
+      })
     );
+  };
+
+  const updateBookFields = (bookId, patch) => {
+    setBooks((prev) =>
+      prev.map((b) => {
+        if (b.id !== bookId) return b;
+        const merged = { ...b, ...patch };
+        const total = Math.max(1, Number(merged.totalPages) || 200);
+        merged.totalPages = total;
+        if (patch.status === 'Completed' && patch.progress === undefined) {
+          merged.page = total;
+          merged.progress = 100;
+        } else if (patch.status === 'To Read' && patch.progress === undefined) {
+          merged.page = 1;
+          merged.progress = 0;
+        } else if (patch.page !== undefined || patch.totalPages !== undefined) {
+          const clampedPage = Math.max(1, Math.min(total, Number(merged.page) || 1));
+          merged.page = clampedPage;
+          merged.progress = Math.min(100, Math.round((clampedPage / total) * 100));
+          if (merged.progress >= 100) merged.status = 'Completed';
+          else if (merged.progress > 0 && merged.status === 'To Read') merged.status = 'Reading';
+        }
+        return merged;
+      })
+    );
+  };
+
+  const resetCatalogFilters = () => {
+    setSearchQuery('');
+    setCategoryFilter('All');
+    setAuthorFilter('All');
+    setStatusFilter('All');
+    setShelfFilterId('');
   };
 
   /* ---------------- SEARCH INSIDE BOOK ---------------- */
@@ -1386,6 +1900,9 @@ export default function App() {
     setEditingBook(null);
     setFormFile(null);
     setFormCoverFile(null);
+    setFormCoverPreview('');
+    setFormTotalPages(0);
+    setIsDraggingFile(false);
     setFormTitle('');
     setFormAuthor('');
     setFormPublisher('');
@@ -1404,6 +1921,9 @@ export default function App() {
     setEditingBook(book);
     setFormFile(null);
     setFormCoverFile(null);
+    setFormCoverPreview(book.coverUrl || '');
+    setFormTotalPages(book.totalPages || 0);
+    setIsDraggingFile(false);
     setFormTitle(book.title || '');
     setFormAuthor(book.author || '');
     setFormPublisher(book.publisher || '');
@@ -1418,27 +1938,60 @@ export default function App() {
     setBookModalOpen(true);
   };
 
-  const handleFilePicked = async (e) => {
-    const file = e.target.files?.[0];
+  const processSelectedBookFile = async (file) => {
     if (!file) return;
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.pdf') && !lower.endsWith('.epub')) {
+      showToast('Format tidak didukung. Pilih file .pdf atau .epub.');
+      return;
+    }
     setFormFile(file);
-    const isEpub = file.name.toLowerCase().endsWith('.epub');
+    const isEpub = lower.endsWith('.epub');
     setFormFormat(isEpub ? 'EPUB' : 'PDF');
     if (!formTitle) {
       setFormTitle(file.name.replace(/\.[^.]+$/, ''));
     }
 
-    // Automatic PDF metadata extraction
+    // Automatic PDF metadata, page count, and Page-1 thumbnail cover extraction
     if (!isEpub && window.pdfjsLib) {
+      let docObj = null;
       try {
         window.pdfjsLib.GlobalWorkerOptions.workerSrc =
           'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         const buf = await file.arrayBuffer();
-        const docObj = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        docObj = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        setFormTotalPages(docObj.numPages || 0);
         const meta = await docObj.getMetadata().catch(() => null);
         if (meta?.info?.Title) setFormTitle(meta.info.Title);
         if (meta?.info?.Author) setFormAuthor(meta.info.Author);
-      } catch {}
+        if (!formCoverFile && !formCoverPreview) {
+          const thumb = await renderPdfCoverDataUrl(docObj, 360);
+          if (thumb) setFormCoverPreview(thumb);
+        }
+      } catch {
+        // ignore extraction errors cleanly
+      } finally {
+        if (docObj) {
+          try { docObj.destroy(); } catch {}
+        }
+      }
+    }
+  };
+
+  const handleFilePicked = async (e) => {
+    const file = e.target.files?.[0];
+    await processSelectedBookFile(file);
+  };
+
+  const handleCoverFilePicked = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormCoverFile(file);
+    try {
+      const compressed = await compressImageToDataUrl(file, 380, 0.82);
+      setFormCoverPreview(compressed);
+    } catch {
+      showToast('Gagal memproses gambar cover.');
     }
   };
 
@@ -1451,23 +2004,24 @@ export default function App() {
       const id = editingBook ? editingBook.id : 'book-' + Date.now();
       const rawLink = formDriveLink.trim();
       let driveFileId = extractDriveId(rawLink);
-      let externalUrl = rawLink && /^https?:\/\//i.test(rawLink) ? rawLink : '';
-      let coverDataUrl = editingBook?.coverUrl || '';
+      // Keep Google Drive links exclusively in driveFileId; store non-Drive links in externalUrl
+      let externalUrl = !driveFileId && rawLink && /^https?:\/\//i.test(rawLink) ? rawLink : '';
+      let coverDataUrl = formCoverPreview || '';
 
-      if (formCoverFile) {
-        coverDataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.readAsDataURL(formCoverFile);
-        });
+      if (formCoverFile && !coverDataUrl) {
+        try {
+          coverDataUrl = await compressImageToDataUrl(formCoverFile, 380, 0.82);
+        } catch {}
       }
 
       if (formFile) {
         await idbPut({ id, fileBlob: formFile });
+        refreshCachedFileCount();
         if (driveToken) {
           try {
             const uploaded = await uploadFileToDrive(driveToken, formFile, driveFolderId);
             driveFileId = uploaded.id;
+            externalUrl = '';
           } catch (err) {
             console.warn('Drive upload fallback to local:', err);
             showToast('Tersimpan lokal (upload Google Drive gagal, cek koneksi).');
@@ -1479,14 +2033,27 @@ export default function App() {
         .split(',')
         .map((t) => t.trim())
         .filter(Boolean);
+      const nextTitle = formTitle.trim();
+      const nextFavorite = formShelves.includes('s-fav') || Boolean(editingBook?.favorite);
 
       if (editingBook) {
+        const totalP = formTotalPages || editingBook.totalPages || 200;
+        let nextPage = editingBook.page || 1;
+        let nextProgress = editingBook.progress || 0;
+        if (formStatus === 'Completed') {
+          nextPage = totalP;
+          nextProgress = 100;
+        } else if (formStatus === 'To Read') {
+          nextPage = 1;
+          nextProgress = 0;
+        }
+
         setBooks((prev) =>
           prev.map((b) =>
             b.id === editingBook.id
               ? {
                   ...b,
-                  title: formTitle.trim(),
+                  title: nextTitle,
                   author: formAuthor.trim() || 'Unknown Author',
                   publisher: formPublisher.trim(),
                   year: formYear.trim(),
@@ -1494,21 +2061,31 @@ export default function App() {
                   category: formCategory,
                   tags: tagsArr,
                   status: formStatus,
+                  page: nextPage,
+                  totalPages: totalP,
+                  progress: nextProgress,
                   format: formFormat,
+                  favorite: nextFavorite,
                   shelves: formShelves,
                   coverUrl: coverDataUrl,
                   driveFileId,
                   externalUrl,
-                  sample: !formFile && !driveFileId && !externalUrl && b.sample,
                 }
               : b
           )
         );
+        // Propagate renamed title to bookmarks, notes, and history
+        if (nextTitle !== editingBook.title) {
+          setBookmarks((prev) => prev.map((bm) => (bm.bookId === editingBook.id ? { ...bm, bookTitle: nextTitle } : bm)));
+          setNotes((prev) => prev.map((n) => (n.bookId === editingBook.id ? { ...n, bookTitle: nextTitle } : n)));
+          setHistory((prev) => prev.map((h) => (h.bookId === editingBook.id ? { ...h, bookTitle: nextTitle } : h)));
+        }
         showToast('Informasi buku berhasil diperbarui.');
       } else {
+        const totalP = formTotalPages || 100;
         const newBook = {
           id,
-          title: formTitle.trim(),
+          title: nextTitle,
           author: formAuthor.trim() || 'Unknown Author',
           publisher: formPublisher.trim(),
           year: formYear.trim(),
@@ -1519,16 +2096,17 @@ export default function App() {
           color: COVER_COLORS[books.length % COVER_COLORS.length],
           status: formStatus,
           progress: formStatus === 'Completed' ? 100 : 0,
-          page: 1,
-          totalPages: 100,
-          favorite: false,
+          page: formStatus === 'Completed' ? totalP : 1,
+          totalPages: totalP,
+          favorite: formShelves.includes('s-fav'),
+          rating: 0,
+          review: '',
           shelves: formShelves.length ? formShelves : ['s-fiction'],
           coverUrl: coverDataUrl,
           driveFileId,
           externalUrl,
           addedAt: Date.now(),
           lastOpened: Date.now(),
-          sample: !formFile && !driveFileId && !externalUrl,
         };
         setBooks((prev) => [newBook, ...prev]);
         showToast(
@@ -1546,10 +2124,18 @@ export default function App() {
   const handleRemoveBook = async (book) => {
     if (!window.confirm(`Hapus "${book.title}" secara permanen dari LoomiNook?`)) return;
     await idbDelete(book.id);
-    setBooks((prev) => prev.filter((b) => b.id !== book.id));
+    refreshCachedFileCount();
+    const remaining = books.filter((b) => b.id !== book.id);
+    setBooks(remaining);
     setBookmarks((prev) => prev.filter((bm) => bm.bookId !== book.id));
     setNotes((prev) => prev.filter((n) => n.bookId !== book.id));
     setHistory((prev) => prev.filter((h) => h.bookId !== book.id));
+    if (detailBookId === book.id) setDetailBookId(null);
+    if (activeBookId === book.id) {
+      const next = remaining[0];
+      setActiveBookId(next ? next.id : '');
+      setCurrentPage(next?.page || 1);
+    }
     showToast(`"${book.title}" telah dihapus.`);
   };
 
@@ -1558,10 +2144,13 @@ export default function App() {
       prev.map((b) => {
         if (b.id !== bookId) return b;
         const curr = b.shelves || [];
-        const next = curr.includes(shelfId)
-          ? curr.filter((x) => x !== shelfId)
-          : [...curr, shelfId];
-        return { ...b, shelves: next };
+        const adding = !curr.includes(shelfId);
+        const next = adding ? [...curr, shelfId] : curr.filter((x) => x !== shelfId);
+        return {
+          ...b,
+          shelves: next,
+          favorite: shelfId === 's-fav' ? adding : b.favorite,
+        };
       })
     );
   };
@@ -1606,7 +2195,6 @@ export default function App() {
           desc: shelfDesc.trim() || 'Koleksi buku pilihan',
           icon: shelfIcon,
           color: shelfColor,
-          category: shelfName.trim(),
         },
       ]);
       showToast('Rak baru berhasil dibuat.');
@@ -1658,9 +2246,29 @@ export default function App() {
     const completed = books.filter((b) => b.status === 'Completed').length;
     const reading = books.filter((b) => b.status === 'Reading').length;
     const favs = books.filter((b) => b.favorite).length;
-    const pagesRead = books.reduce((sum, b) => sum + (b.page || 0), 0);
-    return { total: books.length, reading, completed, favs, pagesRead };
-  }, [books]);
+    const pagesRead = books.reduce(
+      (sum, b) => sum + (b.status === 'To Read' && !b.progress ? 0 : b.page || 0),
+      0
+    );
+    const totalSeconds = readingSessions.reduce((sum, s) => sum + (s.seconds || 0), 0);
+    const streak = computeReadingStreak(readingSessions, history);
+
+    const catMap = {};
+    books.forEach((b) => {
+      const cat = b.category || 'Uncategorized';
+      catMap[cat] = (catMap[cat] || 0) + 1;
+    });
+    const categoryDistribution = Object.entries(catMap)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+
+    return { total: books.length, reading, completed, favs, pagesRead, totalSeconds, streak, categoryDistribution };
+  }, [books, readingSessions, history]);
+
+  const hasActiveCatalogFilters = Boolean(
+    searchQuery.trim() || categoryFilter !== 'All' || authorFilter !== 'All' || statusFilter !== 'All' || shelfFilterId
+  );
 
   const filteredBookmarks = useMemo(() => {
     const q = bmSearch.trim().toLowerCase();
@@ -1688,7 +2296,9 @@ export default function App() {
         if (Array.isArray(parsed.notes)) setNotes(parsed.notes);
         if (Array.isArray(parsed.bookmarks)) setBookmarks(parsed.bookmarks);
         if (Array.isArray(parsed.history)) setHistory(parsed.history);
+        if (Array.isArray(parsed.readingSessions)) setReadingSessions(parsed.readingSessions);
         if (typeof parsed.readingGoal === 'number') setReadingGoal(parsed.readingGoal);
+        if (typeof parsed.readerName === 'string' && parsed.readerName.trim()) setReaderName(parsed.readerName);
         showToast('Backup JSON berhasil dipulihkan!');
       } catch {
         showToast('File backup tidak valid. Pastikan formatnya JSON dari LoomiNook.');
@@ -1701,12 +2311,15 @@ export default function App() {
   const exportBackup = () => {
     const payload = {
       app: 'LoomiNook',
+      version: '6.1',
       exportedAt: new Date().toISOString(),
+      readerName,
       books,
       shelves,
       notes,
       bookmarks,
       history,
+      readingSessions,
       readingGoal,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1721,14 +2334,26 @@ export default function App() {
   const resetDemo = async () => {
     if (!window.confirm('Reset seluruh data ke konten demo awal?')) return;
     await idbClear();
+    refreshCachedFileCount();
     setBooks(DEMO_BOOKS);
     setShelves(DEFAULT_SHELVES);
     setNotes([]);
     setBookmarks([]);
     setHistory([]);
+    setReadingSessions([]);
+    setReadingGoal(20);
     setActiveBookId('demo-1');
+    setCurrentPage(42);
+    resetCatalogFilters();
     setPage('home');
     showToast('Data demo berhasil dipulihkan.');
+  };
+
+  const clearLocalFileCache = async () => {
+    if (!window.confirm('Bersihkan cache file PDF/EPUB lokal di browser? Metadata buku & file di Google Drive tetap aman.')) return;
+    await idbClear();
+    refreshCachedFileCount();
+    showToast('Cache file lokal berhasil dibersihkan.');
   };
 
   /* ---------------- BOOK CARD RENDERER ---------------- */
@@ -1780,7 +2405,14 @@ export default function App() {
 
         <div className="book-info-body">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-            <h3 className="book-info-title" title={book.title}>{book.title}</h3>
+            <button
+              type="button"
+              className="book-title-btn"
+              onClick={() => setDetailBookId(book.id)}
+              title="Lihat detail, rating & ulasan buku"
+            >
+              <h3 className="book-info-title">{book.title}</h3>
+            </button>
             <button
               className={`fav-heart-btn ${book.favorite ? 'active' : ''}`}
               onClick={() => toggleFavorite(book.id)}
@@ -1791,6 +2423,13 @@ export default function App() {
             </button>
           </div>
           <p className="book-info-author">{book.author}</p>
+          {book.rating > 0 && (
+            <div className="card-rating-row" aria-label={`Rating ${book.rating} dari 5`}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Icons.Star key={star} filled={star <= book.rating} size={12} />
+              ))}
+            </div>
+          )}
 
           <div className="book-tags-row">
             <span className="mini-pill">{book.category}</span>
@@ -1819,6 +2458,14 @@ export default function App() {
               </button>
               {isMenuOpen && (
                 <div className="kebab-menu">
+                  <button
+                    onClick={() => {
+                      setOpenMenuBookId(null);
+                      setDetailBookId(book.id);
+                    }}
+                  >
+                    <Icons.Info size={14} /> Details
+                  </button>
                   <button
                     onClick={() => {
                       setOpenMenuBookId(null);
@@ -1902,6 +2549,10 @@ export default function App() {
                 key={id}
                 className={`nav-item ${page === id ? 'active' : ''}`}
                 onClick={() => {
+                  if (id === 'books') {
+                    setShelfFilterId('');
+                    setStatusFilter('All');
+                  }
                   setPage(id);
                   setMobileMenuOpen(false);
                 }}
@@ -1928,6 +2579,10 @@ export default function App() {
                 key={id}
                 className={`nav-item ${page === id ? 'active' : ''}`}
                 onClick={() => {
+                  if (id === 'books') {
+                    setShelfFilterId('');
+                    setStatusFilter('All');
+                  }
                   setPage(id);
                   setMobileMenuOpen(false);
                 }}
@@ -2009,7 +2664,15 @@ export default function App() {
               <span className={`cloud-dot ${cloudStatus}`} />
               <span>{cloudStatus === 'synced' ? 'Cloud Synced' : 'Local Ready'}</span>
             </div>
-            <div className="avatar-badge">R</div>
+            <button
+              type="button"
+              className="avatar-badge"
+              style={{ border: '2px solid var(--white)' }}
+              title={`Profil: ${readerName} (klik untuk pengaturan)`}
+              onClick={() => setPage('settings')}
+            >
+              {readerInitial}
+            </button>
           </div>
         </header>
 
@@ -2022,7 +2685,11 @@ export default function App() {
                   <Icons.Sparkles size={12} /> LoomiNook Personal Library
                 </span>
                 <h2>
-                  Welcome to Your <em>Little Library</em>.
+                  {readerName && readerName !== 'Reader' ? (
+                    <>Welcome back, <em>{readerName}</em>.</>
+                  ) : (
+                    <>Welcome to Your <em>Little Library</em>.</>
+                  )}
                 </h2>
                 <p>
                   Every book opens a new world. Collect stories, discover ideas, and enjoy your
@@ -2060,9 +2727,9 @@ export default function App() {
 
             <div className="stats-grid">
               {[
-                [<Icons.Books key="i" size={22} />, stats.total, 'Total Books', 'linear-gradient(145deg, #F4ECDD 0%, #EAE0CD 100%)', '#214F51', () => setPage('books')],
-                [<Icons.BookOpen key="i" size={22} />, stats.reading, 'Currently Reading', 'linear-gradient(145deg, #ECF2E8 0%, #DFE8DA 100%)', '#477450', () => { setStatusFilter('Reading'); setPage('books'); }],
-                [<Icons.Check key="i" size={22} />, stats.completed, 'Completed Books', 'linear-gradient(145deg, #E4F0F0 0%, #D6E7E7 100%)', '#1F4E50', () => { setStatusFilter('Completed'); setPage('books'); }],
+                [<Icons.Books key="i" size={22} />, stats.total, 'Total Books', 'linear-gradient(145deg, #F4ECDD 0%, #EAE0CD 100%)', '#214F51', () => { resetCatalogFilters(); setPage('books'); }],
+                [<Icons.BookOpen key="i" size={22} />, stats.reading, 'Currently Reading', 'linear-gradient(145deg, #ECF2E8 0%, #DFE8DA 100%)', '#477450', () => { resetCatalogFilters(); setStatusFilter('Reading'); setPage('books'); }],
+                [<Icons.Check key="i" size={22} />, stats.completed, 'Completed Books', 'linear-gradient(145deg, #E4F0F0 0%, #D6E7E7 100%)', '#1F4E50', () => { resetCatalogFilters(); setStatusFilter('Completed'); setPage('books'); }],
                 [<Icons.Heart key="i" filled size={21} />, stats.favs, 'Favorite Books', 'linear-gradient(145deg, #F7E8E7 0%, #EED9D7 100%)', '#C75842', () => setPage('favorites')],
               ].map(([icon, val, label, bg, iconColor, onClick]) => (
                 <div key={label} className="stat-card" style={{ background: bg }} onClick={onClick}>
@@ -2317,6 +2984,17 @@ export default function App() {
               </div>
             </div>
 
+            {hasActiveCatalogFilters && (
+              <div className="filter-status-bar">
+                <span>
+                  Menampilkan <strong>{filteredBooks.length}</strong> dari <strong>{books.length}</strong> buku
+                </span>
+                <button className="text-link" onClick={resetCatalogFilters}>
+                  <Icons.RotateCcw size={13} /> Reset Filters
+                </button>
+              </div>
+            )}
+
             {filteredBooks.length === 0 ? (
               <div className="panel-card empty-state-card">
                 <div className="empty-state-medallion">
@@ -2430,6 +3108,21 @@ export default function App() {
         )}
 
         {/* ---------------- PAGE: READING ROOM ---------------- */}
+        {page === 'reader' && !activeBook && (
+          <div className="panel-card empty-state-card">
+            <div className="empty-state-medallion">
+              <img src="./images/cozy-nook.jpg" alt="Cozy Nook" />
+            </div>
+            <h3>Belum ada buku di perpustakaan</h3>
+            <p style={{ color: 'var(--muted)', fontSize: 13, margin: '0 0 12px' }}>
+              Tambahkan buku PDF, EPUB, atau tautan e-book terlebih dahulu untuk mulai membaca di Reading Room.
+            </p>
+            <button className="btn btn-primary" onClick={openAddBookModal}>
+              <Icons.Plus size={15} /> Add New Book
+            </button>
+          </div>
+        )}
+
         {page === 'reader' && activeBook && (
           <div className={`reader-layout ${isFullscreen ? 'is-fullscreen-layout' : ''}`}>
             <div
@@ -2473,11 +3166,14 @@ export default function App() {
                       className="btn btn-outline btn-sm"
                       style={{ textDecoration: 'none' }}
                     >
-                      ↗ Buka Tautan
+                      <Icons.ExternalLink size={13} /> Buka Tautan
                     </a>
                   )}
                   {!isFullscreen && (
                     <>
+                      <button className="btn btn-outline btn-sm" onClick={() => setDetailBookId(activeBook.id)}>
+                        <Icons.Info size={14} /> Info
+                      </button>
                       <button className="btn btn-outline btn-sm" onClick={() => setMoveModalBook(activeBook)}>
                         <Icons.Move size={14} /> Move Shelf
                       </button>
@@ -2502,17 +3198,17 @@ export default function App() {
                   onClick={() => handleSelectPageMode(false)}
                   title="Double Page (otomatis Landscape di HP)"
                 >
-                  📖 Double Page
+                  <Icons.BookOpen size={13} /> Double Page
                 </button>
                 <button
                   className={`chip ${singlePage ? 'active' : ''}`}
                   onClick={() => handleSelectPageMode(true)}
                   title="Single Page (Portrait di HP)"
                 >
-                  📄 Single Page
+                  <Icons.FileText size={13} /> Single Page
                 </button>
                 <span className="orientation-badge">
-                  {singlePage ? '📱 Portrait' : '📱 Landscape'}
+                  {singlePage ? 'Portrait' : 'Landscape'}
                 </span>
                 <span style={{ flex: 1 }} />
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -2548,15 +3244,17 @@ export default function App() {
                       className="btn btn-soft btn-sm"
                       onClick={addBookmarkHere}
                       title="Tandai halaman ini"
+                      aria-label="Bookmark page"
                     >
-                      🔖
+                      <Icons.Bookmark size={14} />
                     </button>
                     <button
                       className="btn btn-danger btn-sm"
                       onClick={exitFullscreen}
                       title="Keluar Full Screen"
+                      aria-label="Exit Full Screen"
                     >
-                      ✕
+                      <Icons.Close size={14} />
                     </button>
                   </>
                 )}
@@ -2642,7 +3340,15 @@ export default function App() {
                       style={{ fontSize: `${zoom}%` }}
                     >
                       {[0, ...(singlePage ? [] : [1])].map((offset) => {
+                        const maxP = activeBook.totalPages || 200;
                         const pNum = currentPage + offset;
+                        if (offset > 0 && pNum > maxP) {
+                          return (
+                            <article key={offset} className="flip-page" style={{ justifyContent: 'center', alignItems: 'center', opacity: 0.55 }}>
+                              <div style={{ fontSize: 13, fontStyle: 'italic' }}>— Akhir Buku —</div>
+                            </article>
+                          );
+                        }
                         const ch = SAMPLE_CHAPTERS[(Math.max(1, pNum) - 1) % SAMPLE_CHAPTERS.length];
                         return (
                           <article key={offset} className="flip-page">
@@ -2754,11 +3460,52 @@ export default function App() {
                 </div>
                 <strong style={{ color: 'var(--teal-dark)' }}>{activeBook.progress || 0}%</strong>
               </div>
+              {!isFullscreen && (
+                <div className="kbd-hint">
+                  <span>Shortcuts:</span>
+                  <kbd>←</kbd><kbd>→</kbd><span>Pindah halaman</span>
+                  <span>·</span>
+                  <kbd>F</kbd><span>Full Screen</span>
+                  <span>·</span>
+                  <kbd>B</kbd><span>Bookmark</span>
+                </div>
+              )}
             </div>
 
             {/* READER SIDEBAR (disembunyikan saat Full Screen) */}
             {!isFullscreen && (
             <aside className="reader-sidebar">
+              <div className="panel-card timer-card">
+                <h3><Icons.Timer size={16} /> Reading Focus Timer</h3>
+                <div className="timer-readout">{formatTimerClock(timerSeconds)}</div>
+                <div className="timer-actions">
+                  <button
+                    className="btn btn-sm timer-btn-light"
+                    onClick={() => setTimerRunning((r) => !r)}
+                  >
+                    {timerRunning ? <><Icons.Pause size={13} /> Pause</> : <><Icons.Play size={13} /> {timerSeconds > 0 ? 'Resume' : 'Start'}</>}
+                  </button>
+                  {timerSeconds > 0 && (
+                    <>
+                      <button className="btn btn-sm timer-btn-ghost" onClick={logReadingSession}>
+                        <Icons.Check size={13} /> Simpan Sesi
+                      </button>
+                      <button
+                        className="btn btn-sm timer-btn-ghost"
+                        onClick={() => {
+                          setTimerRunning(false);
+                          setTimerSeconds(0);
+                        }}
+                        title="Reset timer"
+                        aria-label="Reset timer"
+                      >
+                        <Icons.RotateCcw size={13} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
               <div className="panel-card">
                 <h3><Icons.Search size={16} /> Search Inside Book</h3>
                 <input
@@ -2798,9 +3545,16 @@ export default function App() {
 
               <div className="panel-card">
                 <h3><Icons.Bookmark size={16} /> Bookmark Page</h3>
-                <p style={{ fontSize: 12, color: 'var(--muted)', margin: '0 0 10px' }}>
+                <p style={{ fontSize: 12, color: 'var(--muted)', margin: '0 0 8px' }}>
                   Tandai halaman terakhir agar muncul di tab <strong>My Bookmark</strong>.
                 </p>
+                <input
+                  className="input-control"
+                  style={{ width: '100%', marginBottom: 8 }}
+                  placeholder="Label opsional (mis. Kutipan favorit)"
+                  value={bookmarkLabelInput}
+                  onChange={(e) => setBookmarkLabelInput(e.target.value)}
+                />
                 <button
                   className="btn btn-primary btn-sm"
                   style={{ width: '100%' }}
@@ -2968,39 +3722,55 @@ export default function App() {
         {page === 'notes' && (
           <div>
             <div className="toolbar-bar">
-              <input
-                className="input-control"
-                style={{ flex: 1, minWidth: 220 }}
-                placeholder="Cari catatan berdasarkan judul buku atau isi refleksi..."
-                value={notesSearch}
-                onChange={(e) => setNotesSearch(e.target.value)}
-              />
+              <div className="filter-group" style={{ flex: 1 }}>
+                <input
+                  className="input-control"
+                  style={{ flex: 1, minWidth: 220 }}
+                  placeholder="Cari catatan berdasarkan judul buku atau isi refleksi..."
+                  value={notesSearch}
+                  onChange={(e) => setNotesSearch(e.target.value)}
+                />
+                <select
+                  className="select-control"
+                  value={notesBookFilter}
+                  onChange={(e) => setNotesBookFilter(e.target.value)}
+                >
+                  <option value="All">Semua Buku</option>
+                  {Array.from(new Set(notes.map((n) => n.bookTitle))).map((title) => (
+                    <option key={title} value={title}>{title}</option>
+                  ))}
+                </select>
+              </div>
+              <button className="btn btn-outline btn-sm" onClick={exportNotesMarkdown}>
+                <Icons.Download size={14} /> Export Notes (.md)
+              </button>
             </div>
             <div className="book-list">
-              {notes.filter((n) => {
-                const q = notesSearch.trim().toLowerCase();
-                if (!q) return true;
-                return `${n.bookTitle} ${n.text}`.toLowerCase().includes(q);
-              }).length === 0 ? (
-                <div className="panel-card empty-state-card">
-                  <div className="empty-state-medallion">
-                    <Icons.Feather size={26} />
-                  </div>
-                  <h3>Your Reading Journal Starts Here</h3>
-                  <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
-                    Save reflections from the Reading Room sidebar to see them collected here.
-                  </p>
-                </div>
-              ) : (
-                notes
-                  .filter((n) => {
-                    const q = notesSearch.trim().toLowerCase();
-                    if (!q) return true;
-                    return `${n.bookTitle} ${n.text}`.toLowerCase().includes(q);
-                  })
-                  .map((n) => (
+              {(() => {
+                const visibleNotes = notes.filter((n) => {
+                  if (notesBookFilter !== 'All' && n.bookTitle !== notesBookFilter) return false;
+                  const q = notesSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return `${n.bookTitle} ${n.text}`.toLowerCase().includes(q);
+                });
+                if (visibleNotes.length === 0) {
+                  return (
+                    <div className="panel-card empty-state-card">
+                      <div className="empty-state-medallion">
+                        <Icons.Feather size={26} />
+                      </div>
+                      <h3>Your Reading Journal Starts Here</h3>
+                      <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
+                        Save reflections from the Reading Room sidebar to see them collected here.
+                      </p>
+                    </div>
+                  );
+                }
+                return visibleNotes.map((n) => {
+                  const isEditing = editingNoteId === n.id;
+                  return (
                     <div key={n.id} className="panel-card">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <strong>
                           {n.bookTitle} · Page {n.page}
                         </strong>
@@ -3013,23 +3783,71 @@ export default function App() {
                           </button>
                           <button
                             className="btn btn-outline btn-sm"
+                            onClick={() => {
+                              if (isEditing) {
+                                setEditingNoteId(null);
+                              } else {
+                                setEditingNoteId(n.id);
+                                setEditingNoteText(n.text);
+                              }
+                            }}
+                            title="Edit catatan"
+                            aria-label="Edit catatan"
+                          >
+                            <Icons.Edit size={14} />
+                          </button>
+                          <button
+                            className="btn btn-outline btn-sm"
                             style={{ color: '#B94A48' }}
                             onClick={() => {
                               setNotes((prev) => prev.filter((x) => x.id !== n.id));
                               showToast('Catatan dihapus.');
                             }}
+                            title="Hapus catatan"
+                            aria-label="Hapus catatan"
                           >
-                            🗑
+                            <Icons.Trash size={14} />
                           </button>
                         </div>
                       </div>
-                      <p style={{ fontSize: 13.5, lineHeight: 1.65, margin: '8px 0' }}>{n.text}</p>
+                      {isEditing ? (
+                        <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
+                          <textarea
+                            className="textarea-control"
+                            rows="3"
+                            value={editingNoteText}
+                            onChange={(e) => setEditingNoteText(e.target.value)}
+                          />
+                          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                            <button className="btn btn-outline btn-sm" onClick={() => setEditingNoteId(null)}>
+                              Cancel
+                            </button>
+                            <button
+                              className="btn btn-read btn-sm"
+                              onClick={() => {
+                                const trimmed = editingNoteText.trim();
+                                if (!trimmed) return;
+                                setNotes((prev) =>
+                                  prev.map((x) => (x.id === n.id ? { ...x, text: trimmed, date: Date.now() } : x))
+                                );
+                                setEditingNoteId(null);
+                                showToast('Catatan diperbarui.');
+                              }}
+                            >
+                              Save Changes
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p style={{ fontSize: 13.5, lineHeight: 1.65, margin: '8px 0', whiteSpace: 'pre-line' }}>{n.text}</p>
+                      )}
                       <small style={{ color: 'var(--muted)' }}>
                         {new Date(n.date).toLocaleString('id-ID')}
                       </small>
                     </div>
-                  ))
-              )}
+                  );
+                });
+              })()}
             </div>
           </div>
         )}
@@ -3049,14 +3867,20 @@ export default function App() {
                     }
                   }}
                 >
-                  🗑 Clear History
+                  <Icons.Trash size={14} /> Clear History
                 </button>
               </div>
             )}
           <div className="book-list">
             {history.length === 0 ? (
-              <div className="panel-card" style={{ textAlign: 'center', padding: 40 }}>
+              <div className="panel-card empty-state-card">
+                <div className="empty-state-medallion">
+                  <Icons.Clock size={26} />
+                </div>
                 <h3>No reading history yet</h3>
+                <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
+                  Buku yang Anda buka di Reading Room akan tercatat otomatis di sini.
+                </p>
               </div>
             ) : (
               history.map((h) => (
@@ -3073,7 +3897,7 @@ export default function App() {
                   </div>
                   <button
                     className="btn btn-read btn-sm"
-                    onClick={() => openInReader(h.bookId, h.page)}
+                    onClick={() => openInReaderWithMobileDefault(h.bookId, h.page)}
                   >
                     Open →
                   </button>
@@ -3099,21 +3923,21 @@ export default function App() {
                 <div className="stat-icon-3d" style={{ color: '#71573F' }}><Icons.FileText size={22} /></div>
                 <div>
                   <strong>{stats.pagesRead}</strong>
-                  <span>Pages Tracked</span>
-                </div>
-              </div>
-              <div className="stat-card" style={{ background: 'linear-gradient(145deg, #ECF2E8 0%, #DFE8DA 100%)' }}>
-                <div className="stat-icon-3d" style={{ color: '#477450' }}><Icons.Bookmark size={22} /></div>
-                <div>
-                  <strong>{bookmarks.length}</strong>
-                  <span>Bookmarks Saved</span>
+                  <span>Pages Read</span>
                 </div>
               </div>
               <div className="stat-card" style={{ background: 'linear-gradient(145deg, #F7E8E7 0%, #EED9D7 100%)' }}>
-                <div className="stat-icon-3d" style={{ color: '#C67B55' }}><Icons.Feather size={22} /></div>
+                <div className="stat-icon-3d" style={{ color: '#C67B55' }}><Icons.Flame size={22} /></div>
                 <div>
-                  <strong>{notes.length}</strong>
-                  <span>Journal Notes</span>
+                  <strong>{stats.streak}d</strong>
+                  <span>Reading Streak</span>
+                </div>
+              </div>
+              <div className="stat-card" style={{ background: 'linear-gradient(145deg, #ECF2E8 0%, #DFE8DA 100%)' }}>
+                <div className="stat-icon-3d" style={{ color: '#477450' }}><Icons.Timer size={22} /></div>
+                <div>
+                  <strong>{formatTotalMinutes(stats.totalSeconds)}</strong>
+                  <span>Focused Time ({readingSessions.length})</span>
                 </div>
               </div>
             </div>
@@ -3170,6 +3994,7 @@ export default function App() {
                   history.forEach((h) => addEvent(h.openedAt));
                   notes.forEach((n) => addEvent(n.date));
                   bookmarks.forEach((bm) => addEvent(bm.date));
+                  readingSessions.forEach((s) => addEvent(s.date));
                   const maxVal = Math.max(1, ...months.map((m) => m.count));
                   return months.map((m) => (
                     <div key={m.key} className="bar-col" title={`${m.count} aktivitas`}>
@@ -3181,6 +4006,28 @@ export default function App() {
                 })()}
               </div>
             </div>
+
+            {stats.categoryDistribution.length > 0 && (
+              <div className="panel-card">
+                <h3><Icons.Books size={16} /> Collection by Category</h3>
+                <div className="dist-list">
+                  {stats.categoryDistribution.map((cat) => {
+                    const pct = Math.round((cat.count / Math.max(1, stats.total)) * 100);
+                    return (
+                      <div key={cat.name} className="dist-row">
+                        <div className="dist-head">
+                          <strong>{cat.name}</strong>
+                          <span style={{ color: 'var(--muted)' }}>{cat.count} {cat.count === 1 ? 'book' : 'books'} ({pct}%)</span>
+                        </div>
+                        <div className="dist-bar-track">
+                          <div className="dist-bar-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -3188,7 +4035,23 @@ export default function App() {
         {page === 'settings' && (
           <div style={{ display: 'grid', gap: 16, maxWidth: 760 }}>
             <div className="panel-card">
-              <h3>☁ Google Drive PDF & EPUB Storage</h3>
+              <h3><Icons.User size={16} /> Reader Profile</h3>
+              <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6, marginTop: 0 }}>
+                Sesuaikan nama profil Anda untuk sapaan di halaman utama dan inisial avatar.
+              </p>
+              <div className="form-field" style={{ marginTop: 10 }}>
+                <label>Display Name</label>
+                <input
+                  className="input-control"
+                  placeholder="e.g. Rizka"
+                  value={readerName}
+                  onChange={(e) => setReaderName(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="panel-card">
+              <h3><Icons.Cloud size={16} /> Google Drive PDF & EPUB Storage</h3>
               <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6 }}>
                 Hubungkan Google Drive agar setiap file PDF/EPUB yang Anda tambahkan otomatis
                 tersimpan di folder <strong>LoomiNook Library</strong> di Google Drive Anda dan
@@ -3210,7 +4073,7 @@ export default function App() {
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button className="btn btn-primary" onClick={connectGoogleDrive}>
-                  ☁ {driveToken ? 'Refresh Sesi Google Drive' : 'Connect Google Drive'}
+                  <Icons.Cloud size={15} /> {driveToken ? 'Refresh Sesi Google Drive' : 'Connect Google Drive'}
                 </button>
                 {driveToken && (
                   <button className="btn btn-outline btn-sm" onClick={disconnectGoogleDrive}>
@@ -3219,50 +4082,68 @@ export default function App() {
                 )}
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: driveToken ? 'var(--read-green)' : 'var(--muted)' }}>
                   {driveToken
-                    ? `✓ Terhubung ke Google Drive${driveTokenExp ? ` (aktif s.d. ${new Date(driveTokenExp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})` : ''}`
+                    ? `Terhubung ke Google Drive${driveTokenExp ? ` (aktif s.d. ${new Date(driveTokenExp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})` : ''}`
                     : 'Belum terhubung'}
                 </span>
               </div>
             </div>
 
             <div className="panel-card">
-              <h3>🔄 Real-Time Cloud Sync (Firebase Firestore)</h3>
+              <h3><Icons.Refresh size={16} /> Real-Time Cloud Sync (Firebase Firestore)</h3>
               <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6 }}>
                 Status saat ini:{' '}
                 <strong>
                   {isCloudConfigured
-                    ? 'Aktif — seluruh perubahan buku, rak, catatan & bookmark otomatis sinkron ke Cloud.'
+                    ? 'Aktif — seluruh perubahan buku, rak, catatan, sesi baca & bookmark otomatis sinkron ke Cloud.'
                     : 'Mode Lokal — isi variabel VITE_FIREBASE_* di file .env (lihat README.md) untuk sinkronisasi lintas perangkat.'}
                 </strong>
               </p>
-              <div className="form-field" style={{ marginTop: 10 }}>
-                <label>Library Workspace ID</label>
-                <input
-                  className="input-control"
-                  value={workspaceId}
-                  onChange={(e) => {
-                    setWorkspaceId(e.target.value);
-                    localStorage.setItem('loominook_workspace', e.target.value);
-                  }}
-                />
-              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const nextId = normalizeWorkspaceId(workspaceDraft);
+                  setWorkspaceDraft(nextId);
+                  setWorkspaceId(nextId);
+                  localStorage.setItem('loominook_workspace', nextId);
+                  showToast(`Workspace aktif diubah ke "${nextId}".`);
+                }}
+                style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}
+              >
+                <div className="form-field" style={{ flex: 1, minWidth: 220 }}>
+                  <label>Library Workspace ID</label>
+                  <input
+                    className="input-control"
+                    value={workspaceDraft}
+                    onChange={(e) => setWorkspaceDraft(e.target.value)}
+                    placeholder="my-personal-library"
+                  />
+                </div>
+                <button type="submit" className="btn btn-primary btn-sm" style={{ height: 39 }}>
+                  <Icons.Refresh size={14} /> Apply & Sync
+                </button>
+              </form>
             </div>
 
             <div className="panel-card">
-              <h3>📦 Backup & Data Management</h3>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
-                <button className="btn btn-primary" onClick={openAddBookModal}>
-                  ＋ Add New Book
-                </button>
+              <h3><Icons.Download size={16} /> Backup & Storage Management</h3>
+              <p style={{ fontSize: 12.5, color: 'var(--muted)', margin: '0 0 12px' }}>
+                File PDF/EPUB tersimpan di cache lokal browser: <strong>{cachedFileCount} file</strong>.
+              </p>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button className="btn btn-outline" onClick={exportBackup}>
-                  ↓ Export Backup JSON
+                  <Icons.Download size={15} /> Export Backup JSON
                 </button>
                 <label className="btn btn-outline" style={{ cursor: 'pointer' }}>
-                  ↑ Import Backup JSON
+                  <Icons.Upload size={15} /> Import Backup JSON
                   <input type="file" accept="application/json,.json" onChange={importBackup} style={{ display: 'none' }} />
                 </label>
+                {cachedFileCount > 0 && (
+                  <button className="btn btn-outline" onClick={clearLocalFileCache}>
+                    <Icons.Trash size={15} /> Clear File Cache ({cachedFileCount})
+                  </button>
+                )}
                 <button className="btn btn-outline" style={{ color: '#B94A48' }} onClick={resetDemo}>
-                  ↺ Reset Demo Data
+                  <Icons.RotateCcw size={15} /> Reset Demo Data
                 </button>
               </div>
             </div>
@@ -3304,12 +4185,36 @@ export default function App() {
               <div className="form-grid">
                 <div className="form-field full">
                   <label>Upload PDF / EPUB {editingBook ? '(opsional jika ganti file)' : ''}</label>
-                  <input
-                    type="file"
-                    accept=".pdf,.epub,application/pdf,application/epub+zip"
-                    className="input-control"
-                    onChange={handleFilePicked}
-                  />
+                  <label
+                    className={`dropzone-box ${isDraggingFile ? 'dragging' : ''}`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingFile(true);
+                    }}
+                    onDragLeave={() => setIsDraggingFile(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDraggingFile(false);
+                      const f = e.dataTransfer?.files?.[0];
+                      if (f) processSelectedBookFile(f);
+                    }}
+                  >
+                    <Icons.Upload size={20} />
+                    <strong style={{ fontSize: 13, color: 'var(--teal-dark)' }}>
+                      {formFile ? formFile.name : 'Klik atau tarik file PDF / EPUB ke sini'}
+                    </strong>
+                    <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                      {formFile
+                        ? `${(formFile.size / (1024 * 1024)).toFixed(2)} MB${formTotalPages ? ` · ${formTotalPages} halaman terdeteksi` : ''}`
+                        : 'Judul, penulis, jumlah halaman & sampul halaman 1 PDF otomatis diekstrak'}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.epub,application/pdf,application/epub+zip"
+                      style={{ display: 'none' }}
+                      onChange={handleFilePicked}
+                    />
+                  </label>
                 </div>
                 <div className="form-field full">
                   <label>Atau Link Google Drive / Tautan E-Book (opsional)</label>
@@ -3403,13 +4308,32 @@ export default function App() {
                   />
                 </div>
                 <div className="form-field full">
-                  <label>Cover Image (opsional)</label>
+                  <label>Cover Image (opsional — otomatis dikompresi agar ringan)</label>
                   <input
                     type="file"
                     accept="image/*"
                     className="input-control"
-                    onChange={(e) => setFormCoverFile(e.target.files?.[0] || null)}
+                    onChange={handleCoverFilePicked}
                   />
+                  {formCoverPreview && (
+                    <div className="cover-preview-row">
+                      <img src={formCoverPreview} alt="Cover preview" className="cover-preview-thumb" />
+                      <div style={{ flex: 1, fontSize: 12, color: 'var(--muted)' }}>
+                        Pratinjau sampul siap disimpan.
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ color: '#B94A48' }}
+                        onClick={() => {
+                          setFormCoverFile(null);
+                          setFormCoverPreview('');
+                        }}
+                      >
+                        Hapus Cover
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div className="form-field full">
                   <label>Description</label>
@@ -3573,7 +4497,7 @@ export default function App() {
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 0 }}
                   onClick={() => {
                     setPickBookOpen(false);
-                    openInReader(b.id);
+                    openInReaderWithMobileDefault(b.id);
                   }}
                 >
                   <div>
@@ -3586,6 +4510,256 @@ export default function App() {
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: BOOK DETAILS, RATING & REVIEW */}
+      {detailBook && (
+        <div className="modal-backdrop" onClick={() => setDetailBookId(null)}>
+          <div className="modal-box detail-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h2 style={{ margin: 0 }}>Book Details</h2>
+              <button className="icon-btn" onClick={() => setDetailBookId(null)} aria-label="Close">
+                <Icons.Close size={16} />
+              </button>
+            </div>
+            {(() => {
+              const cv = getBookCoverVisual(detailBook);
+              const bookShelves = shelves.filter((s) => (detailBook.shelves || []).includes(s.id));
+              const bookNotes = notes.filter((n) => n.bookId === detailBook.id);
+              const bookBms = bookmarks.filter((bm) => bm.bookId === detailBook.id);
+              return (
+                <>
+                  <div className="detail-hero">
+                    <div
+                      className="book-cover-3d"
+                      style={{ height: 220, background: detailBook.color || '#214F51' }}
+                      onClick={() => {
+                        setDetailBookId(null);
+                        openInReaderWithMobileDefault(detailBook.id);
+                      }}
+                    >
+                      {cv.src && <img src={cv.src} alt={detailBook.title} className="book-cover-img" />}
+                      {cv.isArtTemplate && <div className="cover-art-scrim" />}
+                      <span className="cover-format-pill">{detailBook.format || 'PDF'}</span>
+                      {cv.isArtTemplate ? (
+                        <div className="cover-art-plate">
+                          <div className="cover-title-text">{detailBook.title}</div>
+                          <div className="cover-author-text">{detailBook.author}</div>
+                        </div>
+                      ) : (
+                        !cv.src && (
+                          <>
+                            <div className="cover-title-text">{detailBook.title}</div>
+                            <div className="cover-author-text">{detailBook.author}</div>
+                          </>
+                        )
+                      )}
+                    </div>
+
+                    <div style={{ minWidth: 0 }}>
+                      <h2 style={{ margin: '0 0 4px', fontSize: 23, color: 'var(--teal-dark)' }}>
+                        {detailBook.title}
+                      </h2>
+                      <p style={{ margin: '0 0 10px', fontSize: 13.5, color: 'var(--muted)' }}>
+                        oleh <strong>{detailBook.author}</strong>
+                      </p>
+
+                      {/* Interactive 5-Star Rating */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+                        <div className="star-rating" aria-label="Rating buku">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              className={`star-btn ${star <= (detailBook.rating || 0) ? 'filled' : ''}`}
+                              onClick={() => updateBookFields(detailBook.id, { rating: detailBook.rating === star ? 0 : star })}
+                              title={`Beri ${star} bintang`}
+                            >
+                              <Icons.Star filled={star <= (detailBook.rating || 0)} size={19} />
+                            </button>
+                          ))}
+                        </div>
+                        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                          {detailBook.rating ? `${detailBook.rating}/5 bintang` : 'Belum dirating'}
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          className="btn btn-read btn-sm"
+                          onClick={() => {
+                            setDetailBookId(null);
+                            openInReaderWithMobileDefault(detailBook.id);
+                          }}
+                        >
+                          <Icons.BookOpen size={14} /> Read Now
+                        </button>
+                        <button
+                          className="btn btn-outline btn-sm"
+                          onClick={() => toggleFavorite(detailBook.id)}
+                        >
+                          <Icons.Heart filled={detailBook.favorite} size={14} />
+                          {detailBook.favorite ? 'Favorited' : 'Favorite'}
+                        </button>
+                        <button
+                          className="btn btn-outline btn-sm"
+                          onClick={() => {
+                            setDetailBookId(null);
+                            openEditBookModal(detailBook);
+                          }}
+                        >
+                          <Icons.Edit size={14} /> Edit Info
+                        </button>
+                      </div>
+
+                      <div className="detail-meta-grid">
+                        <div className="detail-meta-item">
+                          <small>Category</small>
+                          <strong>{detailBook.category || '—'}</strong>
+                        </div>
+                        <div className="detail-meta-item">
+                          <small>Publisher</small>
+                          <strong>{detailBook.publisher || '—'}</strong>
+                        </div>
+                        <div className="detail-meta-item">
+                          <small>Year</small>
+                          <strong>{detailBook.year || '—'}</strong>
+                        </div>
+                        <div className="detail-meta-item">
+                          <small>Progress</small>
+                          <strong>{detailBook.progress || 0}% ({detailBook.page || 1}/{detailBook.totalPages || 200})</strong>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {detailBook.description && (
+                    <div className="detail-section">
+                      <h4>Sinopsis</h4>
+                      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.65, color: 'var(--ink)' }}>
+                        {detailBook.description}
+                      </p>
+                    </div>
+                  )}
+
+                  {((detailBook.tags && detailBook.tags.length > 0) || bookShelves.length > 0) && (
+                    <div className="detail-section" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                      {bookShelves.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className="mini-pill"
+                          style={{ border: '1px solid var(--line)' }}
+                          onClick={() => {
+                            setDetailBookId(null);
+                            setShelfFilterId(s.id);
+                            setPage('books');
+                          }}
+                        >
+                          {s.icon} {s.name}
+                        </button>
+                      ))}
+                      {(detailBook.tags || []).map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          className="tag-chip"
+                          onClick={() => {
+                            setDetailBookId(null);
+                            resetCatalogFilters();
+                            setSearchQuery(tag);
+                            setPage('books');
+                          }}
+                        >
+                          #{tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Quick Reading Progress & Status Tracker */}
+                  <div className="detail-section">
+                    <h4>Status & Progres Baca</h4>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <select
+                        className="select-control"
+                        value={detailBook.status || 'To Read'}
+                        onChange={(e) => updateBookFields(detailBook.id, { status: e.target.value })}
+                      >
+                        <option value="To Read">To Read</option>
+                        <option value="Reading">Reading</option>
+                        <option value="Completed">Completed</option>
+                      </select>
+                      <label style={{ fontSize: 12, color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        Halaman:
+                        <input
+                          type="number"
+                          min="1"
+                          max={detailBook.totalPages || 9999}
+                          className="input-control"
+                          style={{ width: 76, padding: '6px 8px' }}
+                          value={detailBook.page || 1}
+                          onChange={(e) => updateBookFields(detailBook.id, { page: Number(e.target.value) || 1 })}
+                        />
+                        /
+                        <input
+                          type="number"
+                          min="1"
+                          max="9999"
+                          className="input-control"
+                          style={{ width: 76, padding: '6px 8px' }}
+                          value={detailBook.totalPages || 200}
+                          onChange={(e) => updateBookFields(detailBook.id, { totalPages: Number(e.target.value) || 1 })}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Personal Review / Reflections */}
+                  <div className="detail-section">
+                    <h4><Icons.Feather size={15} /> Ulasan & Kesan Pribadi</h4>
+                    <textarea
+                      className="textarea-control"
+                      rows="3"
+                      style={{ width: '100%' }}
+                      placeholder="Tulis kesan, pelajaran utama, atau ringkasan pribadi Anda tentang buku ini..."
+                      value={detailBook.review || ''}
+                      onChange={(e) => updateBookFields(detailBook.id, { review: e.target.value })}
+                    />
+                  </div>
+
+                  {(bookBms.length > 0 || bookNotes.length > 0) && (
+                    <div className="detail-section">
+                      <h4>Bookmark & Catatan ({bookBms.length} bookmark · {bookNotes.length} catatan)</h4>
+                      <div style={{ display: 'grid', gap: 6 }}>
+                        {bookBms.slice(0, 3).map((bm) => (
+                          <button
+                            key={bm.id}
+                            type="button"
+                            className="search-hit"
+                            style={{ marginTop: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                            onClick={() => {
+                              setDetailBookId(null);
+                              openInReaderWithMobileDefault(detailBook.id, bm.page);
+                            }}
+                          >
+                            <span><strong>Hal. {bm.page}</strong> — {bm.label}</span>
+                            <span style={{ color: 'var(--teal)', fontWeight: 700 }}>Buka →</span>
+                          </button>
+                        ))}
+                        {bookNotes.slice(0, 2).map((n) => (
+                          <div key={n.id} style={{ fontSize: 12, padding: '8px 10px', background: 'var(--white)', borderRadius: 10, border: '1px solid var(--line)' }}>
+                            <strong style={{ color: 'var(--teal)' }}>Catatan Hal. {n.page}:</strong> {n.text}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
