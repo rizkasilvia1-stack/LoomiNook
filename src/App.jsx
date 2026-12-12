@@ -150,6 +150,21 @@ const SAMPLE_CHAPTERS = [
 
 const COVER_COLORS = ['#214F51', '#71573F', '#6C8468', '#B47D65', '#B59656', '#8E7394', '#4F6D7A', '#C77D58'];
 
+const DEMO_COVER_MAP = {
+  'demo-1': './images/covers/little-women.jpg',
+  'demo-2': './images/covers/secret-garden.jpg',
+  'demo-3': './images/covers/atomic-habits.jpg',
+  'demo-4': './images/covers/psychology-of-money.jpg',
+  'demo-5': './images/covers/whole-brain-child.jpg',
+};
+
+function getBookCoverVisual(book) {
+  if (!book) return { src: '', isArtTemplate: false };
+  if (book.coverUrl) return { src: book.coverUrl, isArtTemplate: false };
+  const mapped = DEMO_COVER_MAP[book.id] || '';
+  return { src: mapped, isArtTemplate: Boolean(mapped) };
+}
+
 /* ---------------- INDEXEDDB LOCAL CACHE ---------------- */
 function openIDB() {
   return new Promise((resolve, reject) => {
@@ -276,195 +291,249 @@ async function downloadFileFromDrive(token, fileId) {
   return res.blob();
 }
 
-/* ---------------- SVG ILLUSTRATIONS ---------------- */
+/* ---------------- STORYBOOK SVG ICONS & ILLUSTRATIONS ---------------- */
+function SvgIcon({ children, size = 17, strokeWidth = 1.8 }) {
+  return (
+    <span className="svg-icon" aria-hidden="true">
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {children}
+      </svg>
+    </span>
+  );
+}
+
+const Icons = {
+  Home: (p) => (
+    <SvgIcon {...p}>
+      <path d="M3 10.5L12 3l9 7.5" />
+      <path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5" />
+      <path d="M10 21v-6h4v6" />
+    </SvgIcon>
+  ),
+  Books: (p) => (
+    <SvgIcon {...p}>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      <path d="M9 7h7" />
+      <path d="M9 11h5" />
+    </SvgIcon>
+  ),
+  Shelves: (p) => (
+    <SvgIcon {...p}>
+      <path d="M3 19h18" />
+      <path d="M3 11h18" />
+      <rect x="5" y="4" width="3" height="7" rx="0.8" />
+      <rect x="10" y="5" width="3" height="6" rx="0.8" />
+      <path d="M15.5 4.5l2.5 6.5" />
+      <rect x="6" y="13" width="3.5" height="6" rx="0.8" />
+      <rect x="12" y="12.5" width="3" height="6.5" rx="0.8" />
+    </SvgIcon>
+  ),
+  BookOpen: (p) => (
+    <SvgIcon {...p}>
+      <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a3 3 0 0 1 2 1 3 3 0 0 1 2-1h5.5A2.5 2.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 0 0-2 1 2 2 0 0 0-2-1H3.5A1.5 1.5 0 0 1 2 18.5z" />
+      <path d="M12 4v17" />
+    </SvgIcon>
+  ),
+  Bookmark: (p) => (
+    <SvgIcon {...p}>
+      <path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4z" />
+    </SvgIcon>
+  ),
+  Heart: ({ filled, ...p }) => (
+    <span className="svg-icon" aria-hidden="true">
+      <svg
+        width={p.size || 17}
+        height={p.size || 17}
+        viewBox="0 0 24 24"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+    </span>
+  ),
+  Feather: (p) => (
+    <SvgIcon {...p}>
+      <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+      <line x1="16" y1="8" x2="2" y2="22" />
+      <line x1="17.5" y1="15" x2="9" y2="15" />
+    </SvgIcon>
+  ),
+  Clock: (p) => (
+    <SvgIcon {...p}>
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 15.5 14" />
+    </SvgIcon>
+  ),
+  Chart: (p) => (
+    <SvgIcon {...p}>
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+      <line x1="3" y1="20" x2="21" y2="20" />
+    </SvgIcon>
+  ),
+  Settings: (p) => (
+    <SvgIcon {...p}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </SvgIcon>
+  ),
+  Search: (p) => (
+    <SvgIcon {...p}>
+      <circle cx="11" cy="11" r="7" />
+      <line x1="20" y1="20" x2="16.2" y2="16.2" />
+    </SvgIcon>
+  ),
+  Plus: (p) => (
+    <SvgIcon {...p}>
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </SvgIcon>
+  ),
+  Check: (p) => (
+    <SvgIcon {...p}>
+      <polyline points="20 6 9 17 4 12" />
+    </SvgIcon>
+  ),
+  Sparkles: (p) => (
+    <SvgIcon {...p}>
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+      <path d="M19 3l.6 1.8L21.4 5.4l-1.8.6L19 7.8l-.6-1.8-1.8-.6 1.8-.6z" />
+    </SvgIcon>
+  ),
+  Cloud: (p) => (
+    <SvgIcon {...p}>
+      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+    </SvgIcon>
+  ),
+  Move: (p) => (
+    <SvgIcon {...p}>
+      <polyline points="17 1 21 5 17 9" />
+      <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+      <polyline points="7 23 3 19 7 15" />
+      <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+    </SvgIcon>
+  ),
+  Edit: (p) => (
+    <SvgIcon {...p}>
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </SvgIcon>
+  ),
+  Trash: (p) => (
+    <SvgIcon {...p}>
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </SvgIcon>
+  ),
+  Award: (p) => (
+    <SvgIcon {...p}>
+      <circle cx="12" cy="8" r="6" />
+      <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
+    </SvgIcon>
+  ),
+  FileText: (p) => (
+    <SvgIcon {...p}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" y1="13" x2="8" y2="13" />
+      <line x1="16" y1="17" x2="8" y2="17" />
+    </SvgIcon>
+  ),
+  Maximize: (p) => (
+    <SvgIcon {...p}>
+      <polyline points="15 3 21 3 21 9" />
+      <polyline points="9 21 3 21 3 15" />
+      <line x1="21" y1="3" x2="14" y2="10" />
+      <line x1="3" y1="21" x2="10" y2="14" />
+    </SvgIcon>
+  ),
+  Minimize: (p) => (
+    <SvgIcon {...p}>
+      <polyline points="4 14 10 14 10 20" />
+      <polyline points="20 10 14 10 14 4" />
+      <line x1="14" y1="10" x2="21" y2="3" />
+      <line x1="3" y1="21" x2="10" y2="14" />
+    </SvgIcon>
+  ),
+  Grid: (p) => (
+    <SvgIcon {...p}>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    </SvgIcon>
+  ),
+  List: (p) => (
+    <SvgIcon {...p}>
+      <line x1="8" y1="6" x2="21" y2="6" />
+      <line x1="8" y1="12" x2="21" y2="12" />
+      <line x1="8" y1="18" x2="21" y2="18" />
+      <line x1="3" y1="6" x2="3.01" y2="6" />
+      <line x1="3" y1="12" x2="3.01" y2="12" />
+      <line x1="3" y1="18" x2="3.01" y2="18" />
+    </SvgIcon>
+  ),
+  Menu: (p) => (
+    <SvgIcon {...p}>
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <line x1="3" y1="12" x2="21" y2="12" />
+      <line x1="3" y1="18" x2="21" y2="18" />
+    </SvgIcon>
+  ),
+  Close: (p) => (
+    <SvgIcon {...p}>
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </SvgIcon>
+  ),
+};
+
 function LoomiNookLogo() {
   return (
-    <svg viewBox="0 0 100 100" width="44" height="44" aria-label="LoomiNook Logo">
-      <rect width="100" height="100" rx="20" fill="#F5F0E8" />
-      <polygon points="50,88 12,68 50,48 88,68" fill="#E8D1B5" stroke="#71573F" strokeWidth="2" />
-      <polygon points="50,82 22,67 50,53 78,67" fill="#D9A875" opacity="0.7" />
-      {/* Left wooden bookshelf */}
-      <polygon points="18,62 18,22 48,10 48,50" fill="#6F4E37" stroke="#4B3423" strokeWidth="1.8" />
-      <line x1="18" y1="34" x2="48" y2="22" stroke="#4B3423" strokeWidth="2" />
-      <line x1="18" y1="47" x2="48" y2="35" stroke="#4B3423" strokeWidth="2" />
-      <rect x="22" y="24" width="4" height="8" fill="#C77D58" transform="skewY(-22)" />
-      <rect x="27" y="24" width="4" height="8" fill="#8D9B83" transform="skewY(-22)" />
-      <rect x="33" y="24" width="4" height="8" fill="#214F51" transform="skewY(-22)" />
-      <rect x="39" y="24" width="4" height="8" fill="#C5A66A" transform="skewY(-22)" />
-      {/* Right wooden bookshelf */}
-      <polygon points="50,50 50,10 82,24 82,64" fill="#855E42" stroke="#4B3423" strokeWidth="1.8" />
-      <line x1="50" y1="22" x2="82" y2="36" stroke="#4B3423" strokeWidth="2" />
-      <line x1="50" y1="36" x2="82" y2="50" stroke="#4B3423" strokeWidth="2" />
-      {/* Cozy cream armchair */}
-      <path d="M37,54 Q50,44 63,54 L66,68 Q50,75 34,68 Z" fill="#FBF5E6" stroke="#71573F" strokeWidth="1.8" />
-      <path d="M41,58 Q50,54 59,58 L57,66 Q50,69 43,66 Z" fill="#A65336" />
-      {/* Warm floor lamp */}
-      <line x1="14" y1="68" x2="14" y2="38" stroke="#3B2B1E" strokeWidth="2" />
-      <circle cx="17" cy="40" r="5" fill="#F8DE82" opacity="0.9" />
-      {/* Plants */}
-      <circle cx="28" cy="14" r="5" fill="#5D8759" />
-      <circle cx="74" cy="18" r="5" fill="#4E7A56" />
-      <circle cx="80" cy="68" r="5" fill="#5D8759" />
-    </svg>
+    <img
+      src="./images/logo-nook.png"
+      alt="LoomiNook Logo"
+      className="brand-logo-img"
+      width="50"
+      height="50"
+    />
   );
 }
 
 function PaperCutLibraryHero() {
   return (
-    <svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg" aria-label="3D Paper-Cut Library Illustration">
-      <defs>
-        <linearGradient id="tealBg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#0D3B40" />
-          <stop offset="100%" stopColor="#082427" />
-        </linearGradient>
-        <filter id="pShadow" x="-15%" y="-15%" width="135%" height="135%">
-          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#041517" floodOpacity="0.55" />
-        </filter>
-      </defs>
-      <rect width="640" height="400" fill="url(#tealBg)" />
-
-      {/* Center Shelf Structure */}
-      <g filter="url(#pShadow)">
-        <rect x="210" y="38" width="220" height="320" fill="#114A4F" />
-        {[102, 166, 232, 298].map((y) => (
-          <rect key={y} x="210" y={y} width="220" height="11" fill="#1D6B71" />
-        ))}
-      </g>
-
-      {/* Left Angled Bookshelf */}
-      <g filter="url(#pShadow)">
-        <polygon points="0,12 162,48 162,368 0,392" fill="#0E3E43" />
-        <polygon points="0,95 162,118 162,128 0,108" fill="#1D6D73" />
-        <polygon points="0,190 162,202 162,212 0,203" fill="#1D6D73" />
-        <polygon points="0,285 162,286 162,296 0,298" fill="#1D6D73" />
-        {/* Books on left shelves */}
-        <rect x="18" y="38" width="12" height="58" rx="2" fill="#C76A4B" />
-        <rect x="33" y="46" width="11" height="51" rx="2" fill="#E6C98F" />
-        <rect x="47" y="42" width="14" height="56" rx="2" fill="#A63F38" />
-        <rect x="92" y="60" width="15" height="52" rx="2" fill="#D57A46" />
-        <rect x="110" y="66" width="12" height="48" rx="2" fill="#EFE7D6" />
-        <rect x="26" y="135" width="13" height="56" rx="2" fill="#D99B4E" />
-        <rect x="42" y="142" width="12" height="50" rx="2" fill="#B84B3E" />
-        <rect x="95" y="150" width="14" height="50" rx="2" fill="#C77D58" />
-        <rect x="113" y="156" width="11" height="45" rx="2" fill="#8D9B83" />
-      </g>
-
-      {/* Right Angled Bookshelf */}
-      <g filter="url(#pShadow)">
-        <polygon points="640,12 478,48 478,368 640,392" fill="#0E3E43" />
-        <polygon points="640,95 478,118 478,128 640,108" fill="#1D6D73" />
-        <polygon points="640,190 478,202 478,212 640,203" fill="#1D6D73" />
-        <polygon points="640,285 478,286 478,296 640,298" fill="#1D6D73" />
-        {/* Books on right shelves */}
-        <rect x="498" y="58" width="16" height="57" rx="2" fill="#9E9B47" />
-        <rect x="572" y="54" width="13" height="56" rx="2" fill="#A9473A" />
-        <rect x="589" y="46" width="13" height="62" rx="2" fill="#DFB85C" />
-        <rect x="494" y="220" width="12" height="64" rx="2" fill="#B3473C" />
-        <rect x="510" y="226" width="13" height="58" rx="2" fill="#EFE4CE" />
-        <rect x="527" y="224" width="14" height="60" rx="2" fill="#D2784B" />
-        <rect x="546" y="228" width="12" height="56" rx="2" fill="#C75842" />
-      </g>
-
-      {/* Center Books & Two Open 3D Paper Books */}
-      <g filter="url(#pShadow)">
-        {/* Stacked horizontal books */}
-        <rect x="330" y="88" width="84" height="14" rx="2" fill="#F4EFE4" />
-        <rect x="295" y="138" width="120" height="14" rx="2" fill="#C64E3D" />
-        <rect x="300" y="152" width="114" height="14" rx="2" fill="#F2ECE0" />
-        {/* Upper Open Book */}
-        <path d="M250,224 Q288,205 320,224 Q352,205 390,224 L382,232 Q350,218 320,234 Q290,218 258,232 Z" fill="#C65140" />
-        <path d="M254,220 Q288,194 320,218 Q352,194 386,220 L378,225 Q350,208 320,224 Q290,208 262,225 Z" fill="#FCF6E8" />
-        <path d="M262,206 Q292,188 320,214 Q348,188 378,206 L374,216 Q348,200 320,220 Q292,200 266,216 Z" fill="#EFE4CC" />
-        {/* Lower Open Book */}
-        <path d="M248,290 Q288,270 320,290 Q352,270 392,290 L384,298 Q350,284 320,300 Q290,284 256,298 Z" fill="#B5493A" />
-        <path d="M252,286 Q288,260 320,284 Q352,260 388,286 L380,291 Q350,274 320,290 Q290,274 260,291 Z" fill="#FCF6E8" />
-      </g>
-
-      {/* Paper-Quilled Tree on Left-Center */}
-      <g filter="url(#pShadow)">
-        <path
-          d="M210,360 C192,292 188,230 228,176 C265,126 300,82 325,22"
-          fill="none"
-          stroke="#5C3B28"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <path
-          d="M225,180 C195,148 182,114 218,74 C248,40 278,34 295,12"
-          fill="none"
-          stroke="#724A33"
-          strokeWidth="7"
-          strokeLinecap="round"
-        />
-        <path
-          d="M245,152 C280,122 332,102 365,64"
-          fill="none"
-          stroke="#6A4530"
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
-        {/* Quilled paper spirals along trunk */}
-        {[
-          [198, 250, 9, '#E6D6B8'],
-          [206, 274, 11, '#D26E55'],
-          [194, 298, 8, '#95C4B6'],
-          [214, 318, 10, '#E8C478'],
-          [202, 224, 8, '#D9A5A0'],
-          [218, 198, 7, '#A7D0C5'],
-        ].map(([cx, cy, r, col], idx) => (
-          <g key={idx}>
-            <circle cx={cx} cy={cy} r={r} fill="none" stroke={col} strokeWidth="2.5" />
-            <circle cx={cx} cy={cy} r={r * 0.45} fill={col} opacity="0.8" />
-          </g>
-        ))}
-      </g>
-
-      {/* Paper Birds */}
-      <g filter="url(#pShadow)">
-        {/* Blue bird on center shelf */}
-        <path d="M352,85 Q362,64 378,72 Q374,88 358,88 Z" fill="#A9C8CC" />
-        <circle cx="372" cy="73" r="2" fill="#183B3D" />
-        {/* Red bird beside it */}
-        <path d="M402,86 Q390,62 380,72 Q386,88 400,88 Z" fill="#C94B3A" />
-        <circle cx="386" cy="73" r="2" fill="#183B3D" />
-        {/* Larger grey-blue bird on right shelf */}
-        <path d="M482,124 Q504,90 528,104 Q524,126 496,126 Z" fill="#9BB5B8" />
-        <polygon points="528,104 536,108 526,112" fill="#E6B667" />
-        <circle cx="520" cy="105" r="2.2" fill="#10292B" />
-        {/* Red bird far right */}
-        <path d="M585,96 Q604,76 616,86 Q612,102 594,102 Z" fill="#C9523C" />
-      </g>
-
-      {/* Top Paper-Cut Foliage Canopy */}
-      <g filter="url(#pShadow)">
-        {[
-          [145, 20, '#62A89C'], [195, 16, '#87C1B2'], [265, 14, '#4B8E85'],
-          [340, 18, '#7AB8A8'], [415, 22, '#539A8F'], [475, 18, '#8DC6B5'],
-          [535, 22, '#4A897F'], [585, 24, '#79B3A2'],
-        ].map(([cx, cy, fill], i) => (
-          <ellipse key={i} cx={cx} cy={cy} rx="38" ry="22" fill={fill} transform={`rotate(${i % 2 ? 18 : -16} ${cx} ${cy})`} />
-        ))}
-        {/* Top paper flower */}
-        <circle cx="445" cy="34" r="14" fill="#D98A7C" />
-        <circle cx="445" cy="34" r="6" fill="#F5DF9A" />
-      </g>
-
-      {/* Bottom Layered Paper-Cut Foliage & Flowers */}
-      <g filter="url(#pShadow)">
-        <path d="M0,400 L0,335 Q70,305 145,342 Q220,318 300,368 Q390,320 485,340 Q565,305 640,340 L640,400 Z" fill="#216B65" />
-        <path d="M0,400 L0,360 Q95,332 185,375 Q275,345 365,382 Q465,338 565,368 L640,356 L640,400 Z" fill="#3C8D82" />
-        <path d="M0,400 L0,378 Q120,358 240,390 Q375,356 510,388 L640,375 L640,400 Z" fill="#59A89B" />
-        {/* Bottom Red/Coral & Yellow Paper Flowers */}
-        <circle cx="52" cy="332" r="18" fill="#CF5B4A" />
-        <circle cx="52" cy="332" r="6" fill="#F3D078" />
-        <circle cx="458" cy="302" r="22" fill="#D96B5C" />
-        <circle cx="458" cy="302" r="7" fill="#4A241E" />
-        <circle cx="82" cy="368" r="13" fill="#E8C66B" />
-        <circle cx="82" cy="368" r="4" fill="#71573F" />
-        <circle cx="515" cy="335" r="12" fill="#E8C66B" />
-        <circle cx="515" cy="335" r="4" fill="#71573F" />
-      </g>
-    </svg>
+    <>
+      <img
+        src="./images/hero-library.jpg"
+        alt="Whimsical 3D Paper-Cut Storybook Library Diorama"
+        className="hero-art-img"
+      />
+      <div className="hero-art-glow" />
+      <span className="hero-mote m1" />
+      <span className="hero-mote m2" />
+      <span className="hero-mote m3" />
+      <div className="hero-art-caption">
+        <Icons.Sparkles size={12} />
+        <span>Paper-Cut Sanctuary</span>
+      </div>
+    </>
   );
 }
 
@@ -570,15 +639,18 @@ export default function App() {
   // Reader State
   const [activeBookId, setActiveBookId] = useState(() => localStorage.getItem('loominook_active') || 'demo-1');
   const [currentPage, setCurrentPage] = useState(42);
-  const [singlePage, setSinglePage] = useState(false);
-  const [paperTheme, setPaperTheme] = useState('sepia');
-  const [zoom, setZoom] = useState(100);
+  const [singlePage, setSinglePage] = useState(() => localStorage.getItem('loominook_single_page') === 'true');
+  const [paperTheme, setPaperTheme] = useState(() => localStorage.getItem('loominook_theme') || 'sepia');
+  const [zoom, setZoom] = useState(() => Number(localStorage.getItem('loominook_zoom') || 100));
   const [flipTick, setFlipTick] = useState(0);
   const [insideQuery, setInsideQuery] = useState('');
   const [searchIndex, setSearchIndex] = useState([]);
   const [readerNotice, setReaderNotice] = useState('');
   const [pageNoteInput, setPageNoteInput] = useState('');
-  const [readerEngine, setReaderEngine] = useState('sample'); // sample | pdf | epub
+  const [readerEngine, setReaderEngine] = useState('sample'); // sample | pdf | epub | iframe
+  const [iframeUrl, setIframeUrl] = useState('');
+  const [jumpPageInput, setJumpPageInput] = useState('');
+  const [notesSearch, setNotesSearch] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const readerStageRef = useRef(null);
@@ -675,6 +747,9 @@ export default function App() {
       localStorage.setItem('loominook_history', JSON.stringify(history));
       localStorage.setItem('loominook_goal', String(readingGoal));
       localStorage.setItem('loominook_active', activeBookId);
+      localStorage.setItem('loominook_theme', paperTheme);
+      localStorage.setItem('loominook_zoom', String(zoom));
+      localStorage.setItem('loominook_single_page', String(singlePage));
     } catch (e) {
       console.warn('LocalStorage save warning:', e);
     }
@@ -687,12 +762,13 @@ export default function App() {
         bookmarks,
         history,
         readingGoal,
+        readerPrefs: { paperTheme, zoom, singlePage },
       })
         .then(() => setCloudStatus('synced'))
         .catch(() => setCloudStatus('local'));
     }
     skipCloudWrite.current = false;
-  }, [books, shelves, notes, bookmarks, history, readingGoal, activeBookId, workspaceId]);
+  }, [books, shelves, notes, bookmarks, history, readingGoal, activeBookId, workspaceId, paperTheme, zoom, singlePage]);
 
   useEffect(() => {
     if (!isCloudConfigured) return;
@@ -704,6 +780,11 @@ export default function App() {
       if (Array.isArray(remote.bookmarks)) setBookmarks(remote.bookmarks);
       if (Array.isArray(remote.history)) setHistory(remote.history);
       if (typeof remote.readingGoal === 'number') setReadingGoal(remote.readingGoal);
+      if (remote.readerPrefs) {
+        if (remote.readerPrefs.paperTheme) setPaperTheme(remote.readerPrefs.paperTheme);
+        if (typeof remote.readerPrefs.zoom === 'number') setZoom(remote.readerPrefs.zoom);
+        if (typeof remote.readerPrefs.singlePage === 'boolean') setSinglePage(remote.readerPrefs.singlePage);
+      }
       setCloudStatus('synced');
     });
     return () => unsub();
@@ -907,7 +988,7 @@ export default function App() {
     try {
       const tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: cid,
-        scope: 'https://www.googleapis.com/auth/drive.file',
+        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',
         callback: async (resp) => {
           if (resp.error) {
             showToast('Otorisasi Google Drive dibatalkan atau gagal.');
@@ -1120,7 +1201,25 @@ export default function App() {
         }
       }
 
-      // Fallback Sample Flipbook
+      // Fallback 1: Google Drive embedded preview iframe (works even before OAuth or for shared links)
+      if (activeBook.driveFileId) {
+        setIframeUrl(`https://drive.google.com/file/d/${activeBook.driveFileId}/preview`);
+        setReaderEngine('iframe');
+        if (!driveToken) {
+          setReaderNotice('Menampilkan pratinjau Google Drive. Hubungkan Google Drive di Settings untuk mode Flipbook PDF.js & pencarian kata.');
+        }
+        return;
+      }
+
+      // Fallback 2: External URL (direct PDF / web e-book link)
+      if (activeBook.externalUrl) {
+        setIframeUrl(activeBook.externalUrl);
+        setReaderEngine('iframe');
+        return;
+      }
+
+      // Fallback 3: Sample Flipbook
+      setIframeUrl('');
       setReaderEngine('sample');
       setSearchIndex(
         SAMPLE_CHAPTERS.map((ch, i) => ({
@@ -1146,6 +1245,19 @@ export default function App() {
       return () => clearTimeout(t);
     }
   }, [readerEngine, currentPage, singlePage, zoom, isFullscreen]);
+
+  // Keyboard navigation (Left / Right arrows) in Reading Room
+  useEffect(() => {
+    if (page !== 'reader') return;
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowRight') turnPage(1);
+      else if (e.key === 'ArrowLeft') turnPage(-1);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [page, currentPage, singlePage, activeBook, readerEngine]);
 
   // Sync current page note input
   useEffect(() => {
@@ -1302,7 +1414,7 @@ export default function App() {
     setFormStatus(book.status || 'To Read');
     setFormFormat(book.format || 'PDF');
     setFormShelves(book.shelves || []);
-    setFormDriveLink(book.driveFileId || '');
+    setFormDriveLink(book.externalUrl || (book.driveFileId ? `https://drive.google.com/file/d/${book.driveFileId}/view` : ''));
     setBookModalOpen(true);
   };
 
@@ -1337,7 +1449,9 @@ export default function App() {
 
     try {
       const id = editingBook ? editingBook.id : 'book-' + Date.now();
-      let driveFileId = extractDriveId(formDriveLink) || editingBook?.driveFileId || '';
+      const rawLink = formDriveLink.trim();
+      let driveFileId = extractDriveId(rawLink);
+      let externalUrl = rawLink && /^https?:\/\//i.test(rawLink) ? rawLink : '';
       let coverDataUrl = editingBook?.coverUrl || '';
 
       if (formCoverFile) {
@@ -1384,6 +1498,8 @@ export default function App() {
                   shelves: formShelves,
                   coverUrl: coverDataUrl,
                   driveFileId,
+                  externalUrl,
+                  sample: !formFile && !driveFileId && !externalUrl && b.sample,
                 }
               : b
           )
@@ -1409,9 +1525,10 @@ export default function App() {
           shelves: formShelves.length ? formShelves : ['s-fiction'],
           coverUrl: coverDataUrl,
           driveFileId,
+          externalUrl,
           addedAt: Date.now(),
           lastOpened: Date.now(),
-          sample: !formFile && !driveFileId,
+          sample: !formFile && !driveFileId && !externalUrl,
         };
         setBooks((prev) => [newBook, ...prev]);
         showToast(
@@ -1559,6 +1676,28 @@ export default function App() {
   }, [bookmarks, books, bmSearch, bmShelfFilter]);
 
   /* ---------------- EXPORT / IMPORT / RESET ---------------- */
+  const importBackup = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (Array.isArray(parsed.books)) setBooks(parsed.books);
+        if (Array.isArray(parsed.shelves)) setShelves(parsed.shelves);
+        if (Array.isArray(parsed.notes)) setNotes(parsed.notes);
+        if (Array.isArray(parsed.bookmarks)) setBookmarks(parsed.bookmarks);
+        if (Array.isArray(parsed.history)) setHistory(parsed.history);
+        if (typeof parsed.readingGoal === 'number') setReadingGoal(parsed.readingGoal);
+        showToast('Backup JSON berhasil dipulihkan!');
+      } catch {
+        showToast('File backup tidak valid. Pastikan formatnya JSON dari LoomiNook.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   const exportBackup = () => {
     const payload = {
       app: 'LoomiNook',
@@ -1595,24 +1734,47 @@ export default function App() {
   /* ---------------- BOOK CARD RENDERER ---------------- */
   const renderBookCard = (book, listMode = false) => {
     const isMenuOpen = openMenuBookId === book.id;
+    const coverVisual = getBookCoverVisual(book);
+    const statusCls =
+      book.status === 'Reading'
+        ? 'status-reading'
+        : book.status === 'Completed'
+          ? 'status-completed'
+          : '';
     return (
       <div key={book.id} className={`book-card ${listMode ? 'list-mode' : ''}`}>
         <div
           className="book-cover-3d"
-          style={
-            book.coverUrl
-              ? { backgroundImage: `url(${book.coverUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-              : { background: book.color || '#214F51' }
-          }
+          style={{ background: book.color || '#214F51' }}
           onClick={() => openInReaderWithMobileDefault(book.id)}
         >
+          {coverVisual.src && (
+            <img
+              src={coverVisual.src}
+              alt={book.title}
+              className="book-cover-img"
+              loading="lazy"
+            />
+          )}
+          {coverVisual.isArtTemplate && <div className="cover-art-scrim" />}
           <span className="cover-format-pill">{book.format || 'PDF'}</span>
-          {book.driveFileId && <span className="cover-drive-pill">☁ Drive</span>}
-          {!book.coverUrl && (
-            <>
+          {book.driveFileId && (
+            <span className="cover-drive-pill">
+              <Icons.Cloud size={10} /> Drive
+            </span>
+          )}
+          {coverVisual.isArtTemplate ? (
+            <div className="cover-art-plate">
               <div className="cover-title-text">{book.title}</div>
               <div className="cover-author-text">{book.author}</div>
-            </>
+            </div>
+          ) : (
+            !coverVisual.src && (
+              <>
+                <div className="cover-title-text">{book.title}</div>
+                <div className="cover-author-text">{book.author}</div>
+              </>
+            )
           )}
         </div>
 
@@ -1620,19 +1782,19 @@ export default function App() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
             <h3 className="book-info-title" title={book.title}>{book.title}</h3>
             <button
-              className="text-link"
-              style={{ padding: 2, fontSize: 16, color: book.favorite ? '#C75842' : '#B5A898' }}
+              className={`fav-heart-btn ${book.favorite ? 'active' : ''}`}
               onClick={() => toggleFavorite(book.id)}
               title="Favorite"
+              aria-label="Toggle Favorite"
             >
-              {book.favorite ? '♥' : '♡'}
+              <Icons.Heart filled={book.favorite} size={16} />
             </button>
           </div>
           <p className="book-info-author">{book.author}</p>
 
           <div className="book-tags-row">
             <span className="mini-pill">{book.category}</span>
-            <span className="mini-pill">{book.status}</span>
+            <span className={`mini-pill ${statusCls}`}>{book.status}</span>
           </div>
 
           <div className="progress-track">
@@ -1644,7 +1806,7 @@ export default function App() {
               className="btn btn-read btn-sm"
               onClick={() => openInReaderWithMobileDefault(book.id)}
             >
-              📖 Read
+              <Icons.BookOpen size={14} /> Read
             </button>
 
             <div className="kebab-wrap" onClick={(e) => e.stopPropagation()}>
@@ -1663,7 +1825,7 @@ export default function App() {
                       setMoveModalBook(book);
                     }}
                   >
-                    ⇄ Move
+                    <Icons.Move size={14} /> Move
                   </button>
                   <button
                     onClick={() => {
@@ -1671,7 +1833,7 @@ export default function App() {
                       openEditBookModal(book);
                     }}
                   >
-                    ✎ Edit
+                    <Icons.Edit size={14} /> Edit
                   </button>
                   <button
                     className="danger"
@@ -1680,7 +1842,7 @@ export default function App() {
                       handleRemoveBook(book);
                     }}
                   >
-                    🗑 Remove
+                    <Icons.Trash size={14} /> Remove
                   </button>
                 </div>
               )}
@@ -1709,6 +1871,12 @@ export default function App() {
 
   return (
     <div className={`app-shell ${isFullscreen ? 'fullscreen-active' : ''}`}>
+      {/* MOBILE SIDEBAR BACKDROP */}
+      <div
+        className={`sidebar-backdrop ${mobileMenuOpen ? 'open' : ''}`}
+        onClick={() => setMobileMenuOpen(false)}
+      />
+
       {/* SIDEBAR */}
       <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}>
         <div className="brand-box">
@@ -1725,10 +1893,10 @@ export default function App() {
           <div className="nav-section-label">My Library</div>
           <nav className="nav-list">
             {[
-              ['home', '⌂', 'Home'],
-              ['books', '📚', 'My Books', books.length],
-              ['shelves', '🪵', 'My Shelves', shelves.length],
-              ['reader', '📖', 'Reading Room'],
+              ['home', <Icons.Home key="i" />, 'Home'],
+              ['books', <Icons.Books key="i" />, 'My Books', books.length],
+              ['shelves', <Icons.Shelves key="i" />, 'My Shelves', shelves.length],
+              ['reader', <Icons.BookOpen key="i" />, 'Reading Room'],
             ].map(([id, icon, label, badge]) => (
               <button
                 key={id}
@@ -1738,7 +1906,7 @@ export default function App() {
                   setMobileMenuOpen(false);
                 }}
               >
-                <span>{icon}</span>
+                {icon}
                 <span>{label}</span>
                 {badge !== undefined && <span className="nav-badge">{badge}</span>}
               </button>
@@ -1750,11 +1918,11 @@ export default function App() {
           <div className="nav-section-label">My Activity</div>
           <nav className="nav-list">
             {[
-              ['bookmarks', '🔖', 'My Bookmark', bookmarks.length],
-              ['favorites', '♡', 'Favorites', stats.favs],
-              ['notes', '✎', 'Reading Notes', notes.length],
-              ['history', '🕒', 'Reading History'],
-              ['insights', '📊', 'Reading Insights'],
+              ['bookmarks', <Icons.Bookmark key="i" />, 'My Bookmark', bookmarks.length],
+              ['favorites', <Icons.Heart key="i" />, 'Favorites', stats.favs],
+              ['notes', <Icons.Feather key="i" />, 'Reading Notes', notes.length],
+              ['history', <Icons.Clock key="i" />, 'Reading History'],
+              ['insights', <Icons.Chart key="i" />, 'Reading Insights'],
             ].map(([id, icon, label, badge]) => (
               <button
                 key={id}
@@ -1764,7 +1932,7 @@ export default function App() {
                   setMobileMenuOpen(false);
                 }}
               >
-                <span>{icon}</span>
+                {icon}
                 <span>{label}</span>
                 {badge !== undefined && <span className="nav-badge">{badge}</span>}
               </button>
@@ -1780,16 +1948,38 @@ export default function App() {
               setMobileMenuOpen(false);
             }}
           >
-            <span>⚙</span>
+            <Icons.Settings />
             <span>Settings</span>
           </button>
-          <div className="cozy-card-side">
-            <strong>☕ Cozy Reading Nook</strong>
-            <span>
-              {driveToken
-                ? 'Google Drive terhubung. PDF & EPUB aman di cloud.'
-                : 'Hubungkan Google Drive di Settings untuk simpan PDF di cloud.'}
-            </span>
+          <div
+            className="cozy-card-side"
+            onClick={() => {
+              setPage('settings');
+              setMobileMenuOpen(false);
+            }}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                setPage('settings');
+                setMobileMenuOpen(false);
+              }
+            }}
+          >
+            <div className="cozy-card-art">
+              <img src="./images/cozy-nook.jpg" alt="Cozy Reading Nook" />
+            </div>
+            <div className="cozy-card-body">
+              <strong>
+                <span className="cozy-lamp-dot" />
+                Cozy Reading Nook
+              </strong>
+              <span>
+                {driveToken
+                  ? 'Google Drive terhubung. PDF & EPUB aman di cloud.'
+                  : 'Hubungkan Google Drive di Settings untuk simpan PDF di cloud.'}
+              </span>
+            </div>
           </div>
         </div>
       </aside>
@@ -1803,7 +1993,7 @@ export default function App() {
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle Menu"
             >
-              ☰
+              <Icons.Menu size={18} />
             </button>
             <div className="topbar-title">
               <h1>{PAGE_META[page][0]}</h1>
@@ -1812,6 +2002,9 @@ export default function App() {
           </div>
 
           <div className="topbar-right">
+            <button className="btn btn-primary btn-sm desktop-only-btn" onClick={openAddBookModal}>
+              <Icons.Plus size={15} /> Add Book
+            </button>
             <div className="cloud-pill" title="Status Sinkronisasi">
               <span className={`cloud-dot ${cloudStatus}`} />
               <span>{cloudStatus === 'synced' ? 'Cloud Synced' : 'Local Ready'}</span>
@@ -1825,14 +2018,20 @@ export default function App() {
           <div>
             <section className="hero-banner">
               <div className="hero-copy">
-                <span className="hero-eyebrow">✦ LoomiNook Personal Library</span>
-                <h2>Welcome to Your Little Library.</h2>
+                <span className="hero-eyebrow">
+                  <Icons.Sparkles size={12} /> LoomiNook Personal Library
+                </span>
+                <h2>
+                  Welcome to Your <em>Little Library</em>.
+                </h2>
                 <p>
                   Every book opens a new world. Collect stories, discover ideas, and enjoy your
                   reading journey in a cozy paper-cut sanctuary.
                 </p>
                 <div className="hero-search">
-                  <span>🔍</span>
+                  <span style={{ color: 'var(--muted)', display: 'inline-flex' }}>
+                    <Icons.Search size={16} />
+                  </span>
                   <input
                     placeholder="Search your books, authors, or tags..."
                     value={searchQuery}
@@ -1845,6 +2044,14 @@ export default function App() {
                     Search
                   </button>
                 </div>
+                <div className="hero-quick-actions">
+                  <button className="hero-ghost-btn" onClick={openAddBookModal}>
+                    <Icons.Plus size={14} /> Add New Book
+                  </button>
+                  <button className="hero-ghost-btn" onClick={() => setPage('reader')}>
+                    <Icons.BookOpen size={14} /> Open Reading Room
+                  </button>
+                </div>
               </div>
               <div className="hero-art-frame">
                 <PaperCutLibraryHero />
@@ -1853,13 +2060,13 @@ export default function App() {
 
             <div className="stats-grid">
               {[
-                ['📚', stats.total, 'Total Books', '#EFE7D6', () => setPage('books')],
-                ['📖', stats.reading, 'Currently Reading', '#E6ECE2', () => { setStatusFilter('Reading'); setPage('books'); }],
-                ['✓', stats.completed, 'Completed Books', '#DFECEC', () => { setStatusFilter('Completed'); setPage('books'); }],
-                ['♡', stats.favs, 'Favorite Books', '#F3E1E0', () => setPage('favorites')],
-              ].map(([icon, val, label, bg, onClick]) => (
+                [<Icons.Books key="i" size={22} />, stats.total, 'Total Books', 'linear-gradient(145deg, #F4ECDD 0%, #EAE0CD 100%)', '#214F51', () => setPage('books')],
+                [<Icons.BookOpen key="i" size={22} />, stats.reading, 'Currently Reading', 'linear-gradient(145deg, #ECF2E8 0%, #DFE8DA 100%)', '#477450', () => { setStatusFilter('Reading'); setPage('books'); }],
+                [<Icons.Check key="i" size={22} />, stats.completed, 'Completed Books', 'linear-gradient(145deg, #E4F0F0 0%, #D6E7E7 100%)', '#1F4E50', () => { setStatusFilter('Completed'); setPage('books'); }],
+                [<Icons.Heart key="i" filled size={21} />, stats.favs, 'Favorite Books', 'linear-gradient(145deg, #F7E8E7 0%, #EED9D7 100%)', '#C75842', () => setPage('favorites')],
+              ].map(([icon, val, label, bg, iconColor, onClick]) => (
                 <div key={label} className="stat-card" style={{ background: bg }} onClick={onClick}>
-                  <div className="stat-icon-3d">{icon}</div>
+                  <div className="stat-icon-3d" style={{ color: iconColor }}>{icon}</div>
                   <div>
                     <strong>{val}</strong>
                     <span>{label}</span>
@@ -1881,54 +2088,72 @@ export default function App() {
               {books
                 .filter((b) => b.status === 'Reading')
                 .slice(0, 3)
-                .map((b) => (
-                  <div key={b.id} className="continue-card">
-                    <div
-                      className="book-cover-3d"
-                      style={{
-                        width: 78,
-                        height: 108,
-                        padding: 8,
-                        background: b.coverUrl ? `url(${b.coverUrl}) center/cover` : b.color,
-                      }}
-                      onClick={() => openInReaderWithMobileDefault(b.id)}
-                    >
-                      {!b.coverUrl && (
-                        <span className="cover-title-text" style={{ fontSize: 11 }}>
-                          {b.title}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <h3 className="book-info-title">{b.title}</h3>
-                      <p className="book-info-author">{b.author}</p>
+                .map((b) => {
+                  const coverVisual = getBookCoverVisual(b);
+                  return (
+                    <div key={b.id} className="continue-card">
                       <div
+                        className="book-cover-3d is-compact"
                         style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: 11,
-                          color: 'var(--muted)',
-                          marginTop: 6,
+                          width: 82,
+                          height: 114,
+                          padding: 8,
+                          background: b.color || '#214F51',
                         }}
-                      >
-                        <span>
-                          Page {b.page || 1} of {b.totalPages || 200}
-                        </span>
-                        <strong style={{ color: 'var(--teal)' }}>{b.progress || 0}%</strong>
-                      </div>
-                      <div className="progress-track">
-                        <div className="progress-fill" style={{ width: `${b.progress || 0}%` }} />
-                      </div>
-                      <button
-                        className="btn btn-read btn-sm"
-                        style={{ marginTop: 6 }}
                         onClick={() => openInReaderWithMobileDefault(b.id)}
                       >
-                        Continue Reading →
-                      </button>
+                        {coverVisual.src && (
+                          <img
+                            src={coverVisual.src}
+                            alt={b.title}
+                            className="book-cover-img"
+                            loading="lazy"
+                          />
+                        )}
+                        {coverVisual.isArtTemplate && <div className="cover-art-scrim" />}
+                        {coverVisual.isArtTemplate ? (
+                          <div className="cover-art-plate">
+                            <span className="cover-title-text">{b.title}</span>
+                          </div>
+                        ) : (
+                          !coverVisual.src && (
+                            <span className="cover-title-text" style={{ fontSize: 11 }}>
+                              {b.title}
+                            </span>
+                          )
+                        )}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <h3 className="book-info-title">{b.title}</h3>
+                        <p className="book-info-author">{b.author}</p>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: 11,
+                            color: 'var(--muted)',
+                            marginTop: 6,
+                          }}
+                        >
+                          <span>
+                            Page {b.page || 1} of {b.totalPages || 200}
+                          </span>
+                          <strong style={{ color: 'var(--teal)' }}>{b.progress || 0}%</strong>
+                        </div>
+                        <div className="progress-track">
+                          <div className="progress-fill" style={{ width: `${b.progress || 0}%` }} />
+                        </div>
+                        <button
+                          className="btn btn-read btn-sm"
+                          style={{ marginTop: 6 }}
+                          onClick={() => openInReaderWithMobileDefault(b.id)}
+                        >
+                          Continue Reading →
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
             </div>
 
             <div className="section-head">
@@ -1943,6 +2168,7 @@ export default function App() {
             <div className="shelves-3d-grid">
               {shelves.slice(0, 4).map((shelf) => {
                 const shelfBooks = books.filter((b) => (b.shelves || []).includes(shelf.id));
+                const previewBooks = shelfBooks.slice(0, 7);
                 return (
                   <div key={shelf.id} className="shelf-3d-cabinet">
                     <div
@@ -1954,13 +2180,14 @@ export default function App() {
                       }}
                     >
                       <div className="shelf-spines-row">
-                        {shelfBooks.slice(0, 7).map((sb, idx) => (
+                        {previewBooks.map((sb, idx) => (
                           <div
                             key={sb.id}
-                            className="book-spine-3d"
+                            className={`book-spine-3d ${previewBooks.length >= 2 && idx === previewBooks.length - 1 ? 'is-leaning' : ''}`}
                             title={sb.title}
                             style={{
-                              height: `${62 + ((idx * 13) % 24)}px`,
+                              width: `${20 + ((idx * 3) % 7)}px`,
+                              height: `${64 + ((idx * 13) % 24)}px`,
                               background: sb.color || COVER_COLORS[idx % COVER_COLORS.length],
                             }}
                           />
@@ -1972,7 +2199,7 @@ export default function App() {
                     <div className="shelf-meta-row">
                       <div>
                         <h3>{shelf.name}</h3>
-                        <p>{shelfBooks.length} books</p>
+                        <p>{shelfBooks.length} {shelfBooks.length === 1 ? 'book' : 'books'}</p>
                       </div>
                       <button
                         className="text-link"
@@ -2028,10 +2255,10 @@ export default function App() {
                   className="btn btn-outline"
                   onClick={() => setViewMode((v) => (v === 'grid' ? 'list' : 'grid'))}
                 >
-                  {viewMode === 'grid' ? '☰ List View' : '▦ Grid View'}
+                  {viewMode === 'grid' ? <><Icons.List size={15} /> List View</> : <><Icons.Grid size={15} /> Grid View</>}
                 </button>
                 <button className="btn btn-primary" onClick={openAddBookModal}>
-                  ＋ Add New Book
+                  <Icons.Plus size={15} /> Add New Book
                 </button>
               </div>
             </div>
@@ -2041,7 +2268,7 @@ export default function App() {
                 <input
                   className="input-control"
                   style={{ minWidth: 220, flex: 1 }}
-                  placeholder="Search title, author, category, or tags..."
+                  placeholder="Search title, author, or tags..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -2091,10 +2318,12 @@ export default function App() {
             </div>
 
             {filteredBooks.length === 0 ? (
-              <div className="panel-card" style={{ textAlign: 'center', padding: 42 }}>
-                <div style={{ fontSize: 34 }}>📚</div>
+              <div className="panel-card empty-state-card">
+                <div className="empty-state-medallion">
+                  <img src="./images/cozy-nook.jpg" alt="Cozy Nook" />
+                </div>
                 <h3>No books match your filter</h3>
-                <p style={{ color: 'var(--muted)', fontSize: 13 }}>
+                <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
                   Try clearing your filters or upload a new PDF/EPUB to LoomiNook.
                 </p>
               </div>
@@ -2115,13 +2344,14 @@ export default function App() {
                 <p>Click any shelf to open its books, or create custom collections.</p>
               </div>
               <button className="btn btn-primary" onClick={openCreateShelfModal}>
-                ＋ Create New Shelf
+                <Icons.Plus size={15} /> Create New Shelf
               </button>
             </div>
 
             <div className="shelves-3d-grid">
               {shelves.map((shelf) => {
                 const shelfBooks = books.filter((b) => (b.shelves || []).includes(shelf.id));
+                const previewBooks = shelfBooks.slice(0, 8);
                 return (
                   <div key={shelf.id} className="shelf-3d-cabinet">
                     <div
@@ -2133,13 +2363,14 @@ export default function App() {
                       }}
                     >
                       <div className="shelf-spines-row">
-                        {shelfBooks.slice(0, 8).map((sb, idx) => (
+                        {previewBooks.map((sb, idx) => (
                           <div
                             key={sb.id}
-                            className="book-spine-3d"
+                            className={`book-spine-3d ${previewBooks.length >= 2 && idx === previewBooks.length - 1 ? 'is-leaning' : ''}`}
                             title={sb.title}
                             style={{
-                              height: `${60 + ((idx * 15) % 28)}px`,
+                              width: `${20 + ((idx * 3) % 7)}px`,
+                              height: `${62 + ((idx * 15) % 26)}px`,
                               background: sb.color || COVER_COLORS[idx % COVER_COLORS.length],
                             }}
                           />
@@ -2158,7 +2389,7 @@ export default function App() {
                         <h3>{shelf.name}</h3>
                         <p>{shelf.desc}</p>
                         <small style={{ color: 'var(--teal)', fontWeight: 700 }}>
-                          {shelfBooks.length} books
+                          {shelfBooks.length} {shelfBooks.length === 1 ? 'book' : 'books'}
                         </small>
                       </div>
                     </div>
@@ -2176,15 +2407,19 @@ export default function App() {
                       <button
                         className="btn btn-outline btn-sm"
                         onClick={() => openEditShelfModal(shelf)}
+                        title="Edit Shelf"
+                        aria-label="Edit Shelf"
                       >
-                        ✎
+                        <Icons.Edit size={14} />
                       </button>
                       <button
                         className="btn btn-outline btn-sm"
                         style={{ color: '#B94A48' }}
                         onClick={() => deleteShelf(shelf)}
+                        title="Delete Shelf"
+                        aria-label="Delete Shelf"
                       >
-                        🗑
+                        <Icons.Trash size={14} />
                       </button>
                     </div>
                   </div>
@@ -2230,10 +2465,21 @@ export default function App() {
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {(activeBook.driveFileId || activeBook.externalUrl) && (
+                    <a
+                      href={activeBook.externalUrl || `https://drive.google.com/file/d/${activeBook.driveFileId}/view`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-outline btn-sm"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      ↗ Buka Tautan
+                    </a>
+                  )}
                   {!isFullscreen && (
                     <>
                       <button className="btn btn-outline btn-sm" onClick={() => setMoveModalBook(activeBook)}>
-                        ⇄ Move Shelf
+                        <Icons.Move size={14} /> Move Shelf
                       </button>
                       <button className="btn btn-outline btn-sm" onClick={() => setPickBookOpen(true)}>
                         Change Book ▾
@@ -2245,7 +2491,7 @@ export default function App() {
                     onClick={toggleFullscreen}
                     title={isFullscreen ? 'Keluar dari Full Screen' : 'Buka Mode Full Screen'}
                   >
-                    {isFullscreen ? '✕ Exit Full Screen' : '⛶ Full Screen'}
+                    {isFullscreen ? <><Icons.Minimize size={14} /> Exit Full Screen</> : <><Icons.Maximize size={14} /> Full Screen</>}
                   </button>
                 </div>
               </div>
@@ -2269,29 +2515,33 @@ export default function App() {
                   {singlePage ? '📱 Portrait' : '📱 Landscape'}
                 </span>
                 <span style={{ flex: 1 }} />
-                {['light', 'sepia', 'dark'].map((th) => (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  {['light', 'sepia', 'dark'].map((th) => (
+                    <button
+                      key={th}
+                      className={`chip ${paperTheme === th ? 'active' : ''}`}
+                      onClick={() => setPaperTheme(th)}
+                      style={{ textTransform: 'capitalize' }}
+                    >
+                      {th}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <button
-                    key={th}
-                    className={`chip ${paperTheme === th ? 'active' : ''}`}
-                    onClick={() => setPaperTheme(th)}
-                    style={{ textTransform: 'capitalize' }}
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setZoom((z) => Math.max(70, z - 10))}
                   >
-                    {th}
+                    −
                   </button>
-                ))}
-                <button
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setZoom((z) => Math.max(70, z - 10))}
-                >
-                  −
-                </button>
-                <span style={{ fontSize: 12, fontWeight: 700 }}>{zoom}%</span>
-                <button
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setZoom((z) => Math.min(160, z + 10))}
-                >
-                  ＋
-                </button>
+                  <span style={{ fontSize: 12, fontWeight: 700 }}>{zoom}%</span>
+                  <button
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setZoom((z) => Math.min(160, z + 10))}
+                  >
+                    ＋
+                  </button>
+                </div>
                 {isFullscreen && (
                   <>
                     <button
@@ -2344,6 +2594,22 @@ export default function App() {
                 }}
               >
                 <div className="viewer-scroll-area">
+                  {readerEngine === 'iframe' && iframeUrl && (
+                    <iframe
+                      src={iframeUrl}
+                      title={activeBook.title}
+                      allow="autoplay"
+                      style={{
+                        width: '100%',
+                        height: isFullscreen ? '100%' : 560,
+                        minHeight: isFullscreen ? 360 : 560,
+                        border: 0,
+                        borderRadius: 10,
+                        background: '#fff',
+                      }}
+                    />
+                  )}
+
                   {readerEngine === 'pdf' && (
                     <div
                       ref={pdfContainerRef}
@@ -2445,6 +2711,29 @@ export default function App() {
                   <button className="btn btn-outline btn-sm" onClick={() => turnPage(1)}>
                     Next →
                   </button>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const p = parseInt(jumpPageInput, 10);
+                      if (!isNaN(p) && p >= 1) {
+                        updateReadingProgress(p);
+                        setJumpPageInput('');
+                      }
+                    }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  >
+                    <input
+                      type="number"
+                      min="1"
+                      max={activeBook.totalPages || 9999}
+                      placeholder="Hal."
+                      value={jumpPageInput}
+                      onChange={(e) => setJumpPageInput(e.target.value)}
+                      className="input-control"
+                      style={{ width: 64, padding: '5px 8px', fontSize: 12 }}
+                    />
+                    <button type="submit" className="btn btn-soft btn-sm">Go</button>
+                  </form>
                 </div>
               </div>
 
@@ -2471,7 +2760,7 @@ export default function App() {
             {!isFullscreen && (
             <aside className="reader-sidebar">
               <div className="panel-card">
-                <h3>🔍 Search Inside Book</h3>
+                <h3><Icons.Search size={16} /> Search Inside Book</h3>
                 <input
                   className="input-control"
                   style={{ width: '100%' }}
@@ -2508,7 +2797,7 @@ export default function App() {
               </div>
 
               <div className="panel-card">
-                <h3>🔖 Bookmark Page</h3>
+                <h3><Icons.Bookmark size={16} /> Bookmark Page</h3>
                 <p style={{ fontSize: 12, color: 'var(--muted)', margin: '0 0 10px' }}>
                   Tandai halaman terakhir agar muncul di tab <strong>My Bookmark</strong>.
                 </p>
@@ -2517,12 +2806,12 @@ export default function App() {
                   style={{ width: '100%' }}
                   onClick={addBookmarkHere}
                 >
-                  🔖 Tandai Halaman {currentPage}
+                  <Icons.Bookmark size={14} /> Tandai Halaman {currentPage}
                 </button>
               </div>
 
               <div className="panel-card">
-                <h3>✎ Note for Page {currentPage}</h3>
+                <h3><Icons.Feather size={16} /> Note for Page {currentPage}</h3>
                 <textarea
                   className="textarea-control"
                   style={{ width: '100%', minHeight: 84 }}
@@ -2569,10 +2858,12 @@ export default function App() {
             </div>
 
             {filteredBookmarks.length === 0 ? (
-              <div className="panel-card" style={{ textAlign: 'center', padding: 42 }}>
-                <div style={{ fontSize: 34 }}>🔖</div>
+              <div className="panel-card empty-state-card">
+                <div className="empty-state-medallion">
+                  <Icons.Bookmark size={28} />
+                </div>
                 <h3>Belum ada bookmark tersimpan</h3>
-                <p style={{ fontSize: 13, color: 'var(--muted)' }}>
+                <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
                   Buka buku di Reading Room lalu klik tombol <strong>Tandai Halaman</strong>.
                 </p>
               </div>
@@ -2580,23 +2871,38 @@ export default function App() {
               <div className="book-list">
                 {filteredBookmarks.map((bm) => {
                   const book = books.find((b) => b.id === bm.bookId);
+                  const coverVisual = getBookCoverVisual(book);
                   return (
                     <div key={bm.id} className="continue-card">
                       <div
-                        className="book-cover-3d"
+                        className="book-cover-3d is-compact"
                         style={{
-                          width: 68,
-                          height: 94,
+                          width: 70,
+                          height: 98,
                           padding: 6,
-                          background: book?.coverUrl
-                            ? `url(${book.coverUrl}) center/cover`
-                            : book?.color || '#214F51',
+                          background: book?.color || '#214F51',
                         }}
+                        onClick={() => openInReaderWithMobileDefault(bm.bookId, bm.page)}
                       >
-                        {!book?.coverUrl && (
-                          <span className="cover-title-text" style={{ fontSize: 10 }}>
-                            {bm.bookTitle}
-                          </span>
+                        {coverVisual.src && (
+                          <img
+                            src={coverVisual.src}
+                            alt={bm.bookTitle}
+                            className="book-cover-img"
+                            loading="lazy"
+                          />
+                        )}
+                        {coverVisual.isArtTemplate && <div className="cover-art-scrim" />}
+                        {coverVisual.isArtTemplate ? (
+                          <div className="cover-art-plate">
+                            <span className="cover-title-text">{bm.bookTitle}</span>
+                          </div>
+                        ) : (
+                          !coverVisual.src && (
+                            <span className="cover-title-text" style={{ fontSize: 10 }}>
+                              {bm.bookTitle}
+                            </span>
+                          )
                         )}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -2643,10 +2949,13 @@ export default function App() {
         {page === 'favorites' && (
           <div className="book-grid">
             {books.filter((b) => b.favorite).length === 0 ? (
-              <div className="panel-card" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 40 }}>
+              <div className="panel-card empty-state-card" style={{ gridColumn: '1 / -1' }}>
+                <div className="empty-state-medallion" style={{ color: '#C75842' }}>
+                  <Icons.Heart size={26} />
+                </div>
                 <h3>No favorites yet</h3>
-                <p style={{ color: 'var(--muted)', fontSize: 13 }}>
-                  Click the heart icon (♡) on any book to keep it here.
+                <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
+                  Click the heart icon on any book to keep it here.
                 </p>
               </div>
             ) : (
@@ -2657,40 +2966,93 @@ export default function App() {
 
         {/* ---------------- PAGE: READING NOTES ---------------- */}
         {page === 'notes' && (
-          <div className="book-list">
-            {notes.length === 0 ? (
-              <div className="panel-card" style={{ textAlign: 'center', padding: 40 }}>
-                <h3>Your Reading Journal Starts Here</h3>
-                <p style={{ color: 'var(--muted)', fontSize: 13 }}>
-                  Save reflections from the Reading Room sidebar to see them collected here.
-                </p>
-              </div>
-            ) : (
-              notes.map((n) => (
-                <div key={n.id} className="panel-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong>
-                      {n.bookTitle} · Page {n.page}
-                    </strong>
-                    <button
-                      className="text-link"
-                      onClick={() => openInReader(n.bookId, n.page)}
-                    >
-                      Open Page →
-                    </button>
+          <div>
+            <div className="toolbar-bar">
+              <input
+                className="input-control"
+                style={{ flex: 1, minWidth: 220 }}
+                placeholder="Cari catatan berdasarkan judul buku atau isi refleksi..."
+                value={notesSearch}
+                onChange={(e) => setNotesSearch(e.target.value)}
+              />
+            </div>
+            <div className="book-list">
+              {notes.filter((n) => {
+                const q = notesSearch.trim().toLowerCase();
+                if (!q) return true;
+                return `${n.bookTitle} ${n.text}`.toLowerCase().includes(q);
+              }).length === 0 ? (
+                <div className="panel-card empty-state-card">
+                  <div className="empty-state-medallion">
+                    <Icons.Feather size={26} />
                   </div>
-                  <p style={{ fontSize: 13.5, lineHeight: 1.65, margin: '8px 0' }}>{n.text}</p>
-                  <small style={{ color: 'var(--muted)' }}>
-                    {new Date(n.date).toLocaleString('id-ID')}
-                  </small>
+                  <h3>Your Reading Journal Starts Here</h3>
+                  <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
+                    Save reflections from the Reading Room sidebar to see them collected here.
+                  </p>
                 </div>
-              ))
-            )}
+              ) : (
+                notes
+                  .filter((n) => {
+                    const q = notesSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return `${n.bookTitle} ${n.text}`.toLowerCase().includes(q);
+                  })
+                  .map((n) => (
+                    <div key={n.id} className="panel-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong>
+                          {n.bookTitle} · Page {n.page}
+                        </strong>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          <button
+                            className="text-link"
+                            onClick={() => openInReaderWithMobileDefault(n.bookId, n.page)}
+                          >
+                            Open Page →
+                          </button>
+                          <button
+                            className="btn btn-outline btn-sm"
+                            style={{ color: '#B94A48' }}
+                            onClick={() => {
+                              setNotes((prev) => prev.filter((x) => x.id !== n.id));
+                              showToast('Catatan dihapus.');
+                            }}
+                          >
+                            🗑
+                          </button>
+                        </div>
+                      </div>
+                      <p style={{ fontSize: 13.5, lineHeight: 1.65, margin: '8px 0' }}>{n.text}</p>
+                      <small style={{ color: 'var(--muted)' }}>
+                        {new Date(n.date).toLocaleString('id-ID')}
+                      </small>
+                    </div>
+                  ))
+              )}
+            </div>
           </div>
         )}
 
         {/* ---------------- PAGE: READING HISTORY ---------------- */}
         {page === 'history' && (
+          <div>
+            {history.length > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+                <button
+                  className="btn btn-outline btn-sm"
+                  style={{ color: '#B94A48' }}
+                  onClick={() => {
+                    if (window.confirm('Bersihkan seluruh riwayat baca?')) {
+                      setHistory([]);
+                      showToast('Riwayat baca dibersihkan.');
+                    }
+                  }}
+                >
+                  🗑 Clear History
+                </button>
+              </div>
+            )}
           <div className="book-list">
             {history.length === 0 ? (
               <div className="panel-card" style={{ textAlign: 'center', padding: 40 }}>
@@ -2719,35 +3081,36 @@ export default function App() {
               ))
             )}
           </div>
+          </div>
         )}
 
         {/* ---------------- PAGE: READING INSIGHTS ---------------- */}
         {page === 'insights' && (
           <div style={{ display: 'grid', gap: 18 }}>
             <div className="stats-grid" style={{ marginTop: 0 }}>
-              <div className="stat-card" style={{ background: '#DFECEC' }}>
-                <div className="stat-icon-3d">🏆</div>
+              <div className="stat-card" style={{ background: 'linear-gradient(145deg, #E4F0F0 0%, #D6E7E7 100%)' }}>
+                <div className="stat-icon-3d" style={{ color: '#1F4E50' }}><Icons.Award size={22} /></div>
                 <div>
                   <strong>{stats.completed}</strong>
                   <span>Books Completed</span>
                 </div>
               </div>
-              <div className="stat-card" style={{ background: '#EFE7D6' }}>
-                <div className="stat-icon-3d">📄</div>
+              <div className="stat-card" style={{ background: 'linear-gradient(145deg, #F4ECDD 0%, #EAE0CD 100%)' }}>
+                <div className="stat-icon-3d" style={{ color: '#71573F' }}><Icons.FileText size={22} /></div>
                 <div>
                   <strong>{stats.pagesRead}</strong>
                   <span>Pages Tracked</span>
                 </div>
               </div>
-              <div className="stat-card" style={{ background: '#E6ECE2' }}>
-                <div className="stat-icon-3d">🔖</div>
+              <div className="stat-card" style={{ background: 'linear-gradient(145deg, #ECF2E8 0%, #DFE8DA 100%)' }}>
+                <div className="stat-icon-3d" style={{ color: '#477450' }}><Icons.Bookmark size={22} /></div>
                 <div>
                   <strong>{bookmarks.length}</strong>
                   <span>Bookmarks Saved</span>
                 </div>
               </div>
-              <div className="stat-card" style={{ background: '#F3E5DE' }}>
-                <div className="stat-icon-3d">✎</div>
+              <div className="stat-card" style={{ background: 'linear-gradient(145deg, #F7E8E7 0%, #EED9D7 100%)' }}>
+                <div className="stat-icon-3d" style={{ color: '#C67B55' }}><Icons.Feather size={22} /></div>
                 <div>
                   <strong>{notes.length}</strong>
                   <span>Journal Notes</span>
@@ -2785,21 +3148,37 @@ export default function App() {
             </div>
 
             <div className="panel-card">
-              <h3>Monthly Reading Rhythm</h3>
+              <h3>Monthly Reading Rhythm (6 Bulan Terakhir)</h3>
               <div className="bar-chart">
-                {[
-                  ['Jul', 45],
-                  ['Aug', 62],
-                  ['Sep', 54],
-                  ['Oct', 80],
-                  ['Nov', 72],
-                  ['Dec', Math.min(100, 35 + books.length * 8)],
-                ].map(([m, h]) => (
-                  <div key={m} className="bar-col">
-                    <div className="bar-fill" style={{ height: `${h}%` }} />
-                    <small style={{ color: 'var(--muted)', fontWeight: 600 }}>{m}</small>
-                  </div>
-                ))}
+                {(() => {
+                  const now = new Date();
+                  const months = [];
+                  for (let i = 5; i >= 0; i--) {
+                    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                    const key = `${d.getFullYear()}-${d.getMonth()}`;
+                    const label = d.toLocaleString('id-ID', { month: 'short' });
+                    months.push({ key, label, count: 0 });
+                  }
+                  const addEvent = (ts) => {
+                    if (!ts) return;
+                    const d = new Date(ts);
+                    const key = `${d.getFullYear()}-${d.getMonth()}`;
+                    const m = months.find((x) => x.key === key);
+                    if (m) m.count += 1;
+                  };
+                  books.forEach((b) => addEvent(b.addedAt));
+                  history.forEach((h) => addEvent(h.openedAt));
+                  notes.forEach((n) => addEvent(n.date));
+                  bookmarks.forEach((bm) => addEvent(bm.date));
+                  const maxVal = Math.max(1, ...months.map((m) => m.count));
+                  return months.map((m) => (
+                    <div key={m.key} className="bar-col" title={`${m.count} aktivitas`}>
+                      <small style={{ fontSize: 10, color: 'var(--teal)', fontWeight: 700 }}>{m.count}</small>
+                      <div className="bar-fill" style={{ height: `${Math.max(8, Math.round((m.count / maxVal) * 88))}%` }} />
+                      <small style={{ color: 'var(--muted)', fontWeight: 600 }}>{m.label}</small>
+                    </div>
+                  ));
+                })()}
               </div>
             </div>
           </div>
@@ -2878,6 +3257,10 @@ export default function App() {
                 <button className="btn btn-outline" onClick={exportBackup}>
                   ↓ Export Backup JSON
                 </button>
+                <label className="btn btn-outline" style={{ cursor: 'pointer' }}>
+                  ↑ Import Backup JSON
+                  <input type="file" accept="application/json,.json" onChange={importBackup} style={{ display: 'none' }} />
+                </label>
                 <button className="btn btn-outline" style={{ color: '#B94A48' }} onClick={resetDemo}>
                   ↺ Reset Demo Data
                 </button>
@@ -2891,18 +3274,18 @@ export default function App() {
       {!isFullscreen && (
       <nav className="mobile-bottom-nav">
         {[
-          ['home', '⌂', 'Home'],
-          ['books', '📚', 'Books'],
-          ['shelves', '🪵', 'Shelves'],
-          ['reader', '📖', 'Read'],
-          ['bookmarks', '🔖', 'Bookmark'],
+          ['home', <Icons.Home key="m" size={18} />, 'Home'],
+          ['books', <Icons.Books key="m" size={18} />, 'Books'],
+          ['shelves', <Icons.Shelves key="m" size={18} />, 'Shelves'],
+          ['reader', <Icons.BookOpen key="m" size={18} />, 'Read'],
+          ['bookmarks', <Icons.Bookmark key="m" size={18} />, 'Bookmark'],
         ].map(([id, icon, label]) => (
           <button
             key={id}
             className={page === id ? 'active' : ''}
             onClick={() => setPage(id)}
           >
-            <span style={{ fontSize: 17 }}>{icon}</span>
+            {icon}
             <span>{label}</span>
           </button>
         ))}
@@ -2915,7 +3298,7 @@ export default function App() {
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h2 style={{ margin: 0 }}>{editingBook ? 'Edit Book Info' : 'Add New Book'}</h2>
-              <button className="icon-btn" onClick={() => setBookModalOpen(false)}>✕</button>
+              <button className="icon-btn" onClick={() => setBookModalOpen(false)} aria-label="Close"><Icons.Close size={16} /></button>
             </div>
             <form onSubmit={handleBookFormSubmit}>
               <div className="form-grid">
@@ -2929,7 +3312,7 @@ export default function App() {
                   />
                 </div>
                 <div className="form-field full">
-                  <label>Atau Link / File ID Google Drive (opsional)</label>
+                  <label>Atau Link Google Drive / Tautan E-Book (opsional)</label>
                   <input
                     className="input-control"
                     placeholder="https://drive.google.com/file/d/..."
@@ -3076,7 +3459,7 @@ export default function App() {
           <div className="modal-box" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0 }}>Move to Shelf</h2>
-              <button className="icon-btn" onClick={() => setMoveModalBook(null)}>✕</button>
+              <button className="icon-btn" onClick={() => setMoveModalBook(null)} aria-label="Close"><Icons.Close size={16} /></button>
             </div>
             <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 0 }}>
               Pilih rak untuk <strong>{moveModalBook.title}</strong> (bisa lebih dari satu rak tanpa duplikasi file):
@@ -3118,7 +3501,7 @@ export default function App() {
           <div className="modal-box" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0 }}>{editingShelf ? 'Edit Shelf' : 'Create New Shelf'}</h2>
-              <button className="icon-btn" onClick={() => setShelfModalOpen(false)}>✕</button>
+              <button className="icon-btn" onClick={() => setShelfModalOpen(false)} aria-label="Close"><Icons.Close size={16} /></button>
             </div>
             <form onSubmit={handleShelfSubmit}>
               <div className="form-grid">
@@ -3180,7 +3563,7 @@ export default function App() {
           <div className="modal-box" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0 }}>Choose a Book to Read</h2>
-              <button className="icon-btn" onClick={() => setPickBookOpen(false)}>✕</button>
+              <button className="icon-btn" onClick={() => setPickBookOpen(false)} aria-label="Close"><Icons.Close size={16} /></button>
             </div>
             <div style={{ display: 'grid', gap: 8 }}>
               {books.map((b) => (
